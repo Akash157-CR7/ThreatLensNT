@@ -80,3 +80,23 @@ def test_reads_dotenv_file(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.delenv("DB_APP_PASSWORD")
     (tmp_path / ".env").write_text("DB_APP_PASSWORD=from-dotenv\n", encoding="utf-8")
     assert Settings().db_app_password.get_secret_value() == "from-dotenv"  # type: ignore[call-arg]
+
+
+def test_feed_urls_must_be_https(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KEV_URL", "http://www.cisa.gov/feed.json")
+    with pytest.raises(ValidationError, match="https"):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_threatfox_days_limited_to_api_maximum(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("THREATFOX_DAYS", "8")
+    with pytest.raises(ValidationError):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_threatfox_key_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings().threatfox_key_configured() is False  # type: ignore[call-arg]
+    monkeypatch.setenv("THREATFOX_AUTH_KEY", "real-looking-key")
+    settings = Settings()  # type: ignore[call-arg]
+    assert settings.threatfox_key_configured() is True
+    assert "real-looking-key" not in repr(settings)

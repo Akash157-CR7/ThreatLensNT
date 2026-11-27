@@ -23,6 +23,7 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path) -> Iterator[
     and clears cached settings/engines before and after each test.
     """
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("THREATFOX_AUTH_KEY", raising=False)
     for key, value in TEST_ENV.items():
         monkeypatch.setenv(key, value)
     for cached in (get_settings, get_engine, get_session_factory):

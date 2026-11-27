@@ -1,6 +1,6 @@
 # Shortcuts for common tasks. Run `make help` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps migrate test lint format security audit check hooks
+.PHONY: help env up down logs ps migrate collect test test-unit test-db-up test-db-down lint format security audit check hooks
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -23,8 +23,23 @@ ps: ## Show container status
 migrate: ## Apply database migrations
 	docker compose run --rm migrate
 
-test: ## Run the test suite with coverage
-	uv run pytest
+collect: ## Run every collector once now (in the worker container)
+	docker compose run --rm worker python -m app.collect all
+
+TEST_DATABASE_URL ?= postgresql+psycopg://postgres:threatlens-test@127.0.0.1:55432/threatlens_test
+
+test: test-db-up ## Run all tests (starts a throwaway Postgres in Docker)
+	TEST_DATABASE_URL=$(TEST_DATABASE_URL) REQUIRE_DB_TESTS=1 uv run pytest; \
+	status=$$?; $(MAKE) --no-print-directory test-db-down; exit $$status
+
+test-unit: ## Run only tests that need no database (no Docker needed)
+	uv run pytest --no-cov tests --ignore=tests/db
+
+test-db-up: ## Start the disposable test database
+	docker compose --profile test up -d --wait db-test
+
+test-db-down: ## Stop and remove the test database (its data is in memory only)
+	docker compose --profile test rm --stop --force db-test
 
 lint: ## Check code style and common bugs
 	uv run ruff check .

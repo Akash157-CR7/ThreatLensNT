@@ -8,7 +8,7 @@ a separate, lower-privilege role.
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import create_engine
+from sqlalchemy import Connection, create_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
@@ -37,13 +37,21 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _run_with(connection: Connection) -> None:
+    context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 def run_migrations_online() -> None:
-    """Connect to the database as the owner role and apply migrations."""
+    """Apply migrations, as the owner role (or on a connection supplied by tests)."""
+    supplied = config.attributes.get("connection")
+    if supplied is not None:
+        _run_with(supplied)
+        return
     engine = create_engine(get_settings().owner_database_url(), poolclass=NullPool)
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
-        with context.begin_transaction():
-            context.run_migrations()
+        _run_with(connection)
 
 
 if context.is_offline_mode():

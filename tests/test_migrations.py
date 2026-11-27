@@ -16,7 +16,7 @@ def alembic_config() -> Config:
 
 def test_single_head() -> None:
     """Exactly one latest revision, so `alembic upgrade head` is unambiguous."""
-    assert ScriptDirectory.from_config(alembic_config()).get_heads() == ["0001"]
+    assert ScriptDirectory.from_config(alembic_config()).get_heads() == ["0002"]
 
 
 def test_upgrade_generates_sql_offline(capsys: pytest.CaptureFixture[str]) -> None:
@@ -24,3 +24,6 @@ def test_upgrade_generates_sql_offline(capsys: pytest.CaptureFixture[str]) -> No
     sql = capsys.readouterr().out
     assert "CREATE TABLE alembic_version" in sql
     assert "INSERT INTO alembic_version (version_num) VALUES ('0001')" in sql
+    for table in ("feed_runs", "threats", "iocs"):
+        assert f"CREATE TABLE {table}" in sql
+    assert "SET version_num='0002'" in sql

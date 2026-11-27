@@ -1,0 +1,70 @@
+{
+  "query_status": "ok",
+  "data": [
+    {
+      "id": "1000001",
+      "ioc": "c2.malicious.example.net",
+      "threat_type": "botnet_cc",
+      "threat_type_desc": "Indicator that identifies a botnet command&control server (C&C server).",
+      "ioc_type": "domain",
+      "ioc_type_desc": "Domain that is used for botnet Command&control (C&C)",
+      "malware": "win.cobalt_strike",
+      "malware_printable": "Cobalt Strike",
+      "malware_alias": "Agentemis,BEACON,CobaltStrike",
+      "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.cobalt_strike",
+      "confidence_level": 100,
+      "first_seen": "2026-11-27 13:36:27 UTC",
+      "last_seen": null,
+      "reference": "https://reports.example.org/cobalt-strike-c2",
+      "reporter": "example_reporter",
+      "tags": ["CobaltStrike", "c2"]
+    },
+    {
+      "id": 1000002,
+      "ioc": "192.0.2.10:443",
+      "threat_type": "botnet_cc",
+      "threat_type_desc": "Indicator that identifies a botnet command&control server (C&C server).",
+      "ioc_type": "ip:port",
+      "ioc_type_desc": "ip:port combination that is used for botnet Command&control (C&C)",
+      "malware": "win.qakbot",
+      "malware_printable": "QakBot",
+      "malware_alias": null,
+      "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.qakbot",
+      "confidence_level": 75,
+      "first_seen": "2026-11-27 08:01:00 UTC",
+      "last_seen": "2026-11-27 20:15:42 UTC",
+      "reference": "javascript:alert(1)",
+      "reporter": "example_reporter",
+      "tags": null
+    },
+    {
+      "id": "1000003",
+      "ioc": "https://payload.example.com/invoice.exe",
+      "threat_type": "payload_delivery",
+      "threat_type_desc": "Indicator that identifies a malware distribution server (payload delivery).",
+      "ioc_type": "url",
+      "ioc_type_desc": "URL that is used for payload delivery",
+      "malware": "win.lumma",
+      "malware_printable": "Lumma Stealer",
+      "malware_alias": "LummaC2 Stealer",
+      "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.lumma",
+      "confidence_level": 50,
+      "first_seen": "2026-11-27 02:10:05 UTC",
+      "last_seen": null,
+      "reference": null,
+      "reporter": "example_reporter",
+      "tags": ["exe", "stealer"]
+    },
+    {
+      "id": "1000004",
+      "ioc": "bad-confidence.example.com",
+      "threat_type": "botnet_cc",
+      "ioc_type": "domain",
+      "malware": "win.unknown",
+      "malware_printable": "Unknown malware",
+      "confidence_level": 150,
+      "first_seen": "2026-11-27 01:00:00 UTC",
+      "tags": null
+    }
+  ]
+}

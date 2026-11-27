@@ -90,6 +90,13 @@ services:
     environment:
       <<: *app-env
       WORKER_HEARTBEAT_MINUTES: ${WORKER_HEARTBEAT_MINUTES:-5}
+      COLLECT_ON_STARTUP: ${COLLECT_ON_STARTUP:-true}
+      KEV_INTERVAL_HOURS: ${KEV_INTERVAL_HOURS:-6}
+      ASD_INTERVAL_HOURS: ${ASD_INTERVAL_HOURS:-2}
+      THREATFOX_INTERVAL_HOURS: ${THREATFOX_INTERVAL_HOURS:-6}
+      THREATFOX_DAYS: ${THREATFOX_DAYS:-1}
+      # Only the worker talks to ThreatFox, so only the worker gets the key.
+      THREATFOX_AUTH_KEY: ${THREATFOX_AUTH_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -105,6 +112,23 @@ services:
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     security_opt: ["no-new-privileges:true"]
+
+  db-test:
+    # Disposable Postgres for the database tests (make test). Only started with
+    # `--profile test`; data lives in memory (tmpfs) and vanishes when it stops.
+    profiles: ["test"]
+    image: postgres:16.16-alpine3.24
+    environment:
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-threatlens-test}
+      POSTGRES_DB: threatlens_test
+    tmpfs: [/var/lib/postgresql/data]
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d threatlens_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
 volumes:
   db-data:

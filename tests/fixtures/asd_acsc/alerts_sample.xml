@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0" xml:base="https://www.cyber.gov.au/">
+  <channel>
+    <title>ASD's ACSC - Alerts RSS</title>
+    <link>https://www.cyber.gov.au/</link>
+    <description>ACSC - Recent Alerts</description>
+    <language>en</language>
+
+    <item>
+  <title>Vulnerabilities are moving quickly, so patch, protect, prevent</title>
+  <link>https://www.cyber.gov.au/alert/vulnerabilities-are-moving-quickly-so-patch-protect-prevent</link>
+  <description>Actions&amp;nbsp;organisations can take to identify internet-exposed systems, address vulnerabilities and reduce cyber security risk.</description>
+  <pubDate>Tue, 17 Nov 2026 12:41:43 +1100</pubDate>
+    <dc:creator>Australian Cyber Security Centre (ACSC)</dc:creator>
+    <guid isPermaLink="true">https://www.cyber.gov.au/alert/vulnerabilities-are-moving-quickly-so-patch-protect-prevent</guid>
+    </item><item>
+  <title>Critical vulnerabilities in Fortinet products</title>
+  <link>https://www.cyber.gov.au/alert/critical-vulnerabilities-in-fortinet-products</link>
+  <description>Fortinet have announced critical vulnerabilities in Fortinet products, and are releasing security updates which customers should implement as a priority.</description>
+  <pubDate>Fri, 23 Oct 2026 16:11:47 +1100</pubDate>
+    <dc:creator>Australian Cyber Security Centre (ACSC)</dc:creator>
+    <guid isPermaLink="true">https://www.cyber.gov.au/alert/critical-vulnerabilities-in-fortinet-products</guid>
+    </item><item>
+  <title>Critical vulnerabilities in PHP</title>
+  <link>https://www.cyber.gov.au/alert/critical-vulnerabilities-in-php</link>
+  <description>A security release for two critical PHP vulnerabilities is set for public disclosure on 22 October 2026. PHP is widely used to power web applications.</description>
+  <pubDate>Wed, 21 Oct 2026 14:01:26 +1100</pubDate>
+    <dc:creator>Australian Cyber Security Centre (ACSC)</dc:creator>
+    <guid isPermaLink="true">https://www.cyber.gov.au/alert/critical-vulnerabilities-in-php</guid>
+    </item>
+
+  </channel>
+</rss>

@@ -3,8 +3,9 @@
 Plain-English cyber threat alerts for Northern Territory small businesses and community
 organisations that have no IT security staff.
 
-> **Status:** Phase 1 of 8 (foundation). Feed collection, matching, alerts and the dashboard
-> are built in later phases. The full README (architecture, screenshots, demo) comes in Phase 8.
+> **Status:** Phase 2 of 8. Foundation and feed collection (CISA KEV, ASD's ACSC, abuse.ch
+> ThreatFox) are working. Matching, alerts and the dashboard are built in later phases.
+> The full README (architecture, screenshots, demo) comes in Phase 8.
 
 ## Quick start
 
@@ -14,7 +15,12 @@ Prerequisites (all free): [Docker Desktop](https://www.docker.com/products/docke
 ```bash
 make env     # create .env with strong random passwords (once)
 make up      # build and start db, migrate, app, worker, mail
+make collect # optional: fetch every feed right now instead of waiting for the schedule
 ```
+
+The worker collects each feed on its own schedule. To include ThreatFox, add a free
+Auth-Key from <https://auth.abuse.ch/> to `.env` as `THREATFOX_AUTH_KEY` (see
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
 | What | Where |
 |---|---|
@@ -28,11 +34,23 @@ make up      # build and start db, migrate, app, worker, mail
 ```bash
 uv sync      # install Python 3.12 + dependencies into .venv
 make hooks   # install pre-commit hooks (ruff, bandit, gitleaks, ...)
+make test    # all tests, using a throwaway Postgres container
+make test-unit  # only the tests that need no database
 make check   # lint + tests + bandit + pip-audit (same as CI)
 make help    # list all commands
 ```
 
-Tests never use the network or a real database.
+Tests never use the network. Feed responses are saved fixtures in `tests/fixtures/`.
+
+## Data sources
+
+| Source | Licence | Key |
+|---|---|---|
+| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | CC0 1.0 | none |
+| [ASD's ACSC](https://www.cyber.gov.au/) alerts and advisories | CC BY 4.0, © Commonwealth of Australia | none |
+| [abuse.ch ThreatFox](https://threatfox.abuse.ch/) | abuse.ch Terms of Use, non-commercial use only | free Auth-Key |
+
+Details, attribution and terms: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ## Security notes
 

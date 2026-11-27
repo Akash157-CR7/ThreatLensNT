@@ -6,13 +6,25 @@ if the settings object is ever printed or logged.
 """
 
 from functools import lru_cache
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AfterValidator, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 PLACEHOLDER_PREFIX = "change-me"
+
+
+def _require_https(url: str) -> str:
+    """Feeds must be fetched over HTTPS so data can't be tampered with in transit."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        raise ValueError("feed URLs must start with https:// and include a host")
+    return url
+
+
+HttpsUrl = Annotated[str, AfterValidator(_require_https)]
 
 
 class Settings(BaseSettings):
@@ -41,6 +53,41 @@ class Settings(BaseSettings):
 
     # Worker.
     worker_heartbeat_minutes: int = Field(default=5, ge=1, le=1440)
+    collect_on_startup: bool = True  # run every collector once when the worker starts
+
+    # Outbound HTTP (all collectors).
+    http_connect_timeout_seconds: float = Field(default=10, gt=0, le=60)
+    http_read_timeout_seconds: float = Field(default=30, gt=0, le=300)
+    http_max_attempts: int = Field(default=3, ge=1, le=10)
+    http_max_response_bytes: int = Field(default=20_000_000, ge=1_000, le=200_000_000)
+
+    # CISA Known Exploited Vulnerabilities (CC0, no key).
+    kev_url: HttpsUrl = (
+        "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    )
+    kev_interval_hours: int = Field(default=6, ge=1, le=168)
+
+    # ASD's ACSC alerts and advisories RSS (CC BY 4.0, no key).
+    asd_alerts_url: HttpsUrl = "https://www.cyber.gov.au/rss/alerts"
+    asd_advisories_url: HttpsUrl = "https://www.cyber.gov.au/rss/advisories"
+    asd_interval_hours: int = Field(default=2, ge=1, le=168)
+
+    # abuse.ch ThreatFox (free Auth-Key, non-commercial use only).
+    threatfox_api_url: HttpsUrl = "https://threatfox-api.abuse.ch/api/v1/"
+    threatfox_auth_key: SecretStr | None = None
+    threatfox_days: int = Field(default=1, ge=1, le=7)  # API maximum is 7
+    threatfox_interval_hours: int = Field(default=6, ge=1, le=168)
+
+    @field_validator("threatfox_auth_key", mode="before")
+    @classmethod
+    def empty_key_means_none(cls, value: object) -> object:
+        """Treat `THREATFOX_AUTH_KEY=` (empty) the same as not set."""
+        return None if isinstance(value, str) and not value.strip() else value
+
+    def threatfox_key_configured(self) -> bool:
+        """True if a real (non-placeholder) ThreatFox Auth-Key is set."""
+        key = self.threatfox_auth_key
+        return key is not None and not key.get_secret_value().startswith(PLACEHOLDER_PREFIX)
 
     @model_validator(mode="after")
     def reject_placeholder_passwords_in_production(self) -> Self:

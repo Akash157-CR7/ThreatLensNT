@@ -16,6 +16,8 @@ dependencies = [
     "pydantic-settings>=2.16,<3",
     "apscheduler>=3.11,<4",
     "tzdata>=2025.2",
+    "httpx2>=2.16,<3",
+    "defusedxml>=0.7.1,<0.8",
 ]
 
 [dependency-groups]
@@ -26,7 +28,6 @@ dev = [
     "bandit[toml]==1.9.4",
     "pip-audit>=2.10,<3",
     "pre-commit>=4.7,<5",
-    "httpx2>=2.16,<3",
 ]
 
 [tool.uv]
