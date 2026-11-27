@@ -1,0 +1,82 @@
+"""Tests for app.config: required secrets, masking, URLs and safe defaults."""
+
+import pytest
+from pydantic import ValidationError
+
+from app.config import Settings
+
+
+def test_app_password_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DB_APP_PASSWORD")
+    with pytest.raises(ValidationError, match="db_app_password"):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_debug_is_off_by_default(settings: Settings) -> None:
+    assert settings.debug is False
+
+
+def test_passwords_are_masked_when_printed(settings: Settings) -> None:
+    shown = repr(settings) + str(settings)
+    assert "test-app-password" not in shown
+    assert "test-owner-password" not in shown
+
+
+def test_invalid_environment_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "staging")
+    with pytest.raises(ValidationError):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_app_url_uses_least_privilege_role(settings: Settings) -> None:
+    url = settings.app_database_url()
+    assert url.drivername == "postgresql+psycopg"
+    assert url.username == "threatlens_app"
+    assert url.host == "db.invalid"
+    assert url.database == "threatlens"
+    assert url.query["connect_timeout"] == "5"
+    # Password is hidden when the URL is turned into a string (e.g. in logs).
+    assert "test-app-password" not in str(url)
+
+
+def test_special_characters_in_password_are_escaped(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DB_APP_PASSWORD", "p@ss/w:rd#1")
+    url = Settings().app_database_url()  # type: ignore[call-arg]
+    assert url.password == "p@ss/w:rd#1"
+    rendered = url.render_as_string(hide_password=False)
+    assert "p%40ss%2Fw%3Ard%231" in rendered
+    assert "@db.invalid" in rendered  # host was not confused by the '@' in the password
+
+
+def test_owner_url_uses_owner_role(settings: Settings) -> None:
+    assert settings.owner_database_url().username == "threatlens_owner"
+
+
+def test_owner_url_requires_owner_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DB_OWNER_PASSWORD")
+    settings = Settings()  # type: ignore[call-arg]  # app/worker can start without it...
+    with pytest.raises(RuntimeError, match="DB_OWNER_PASSWORD"):
+        settings.owner_database_url()  # ...but migrations cannot
+
+
+def test_production_rejects_placeholder_passwords(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DB_APP_PASSWORD", "change-me-app")
+    with pytest.raises(ValidationError, match="placeholder"):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_production_accepts_real_passwords(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    assert Settings().environment == "production"  # type: ignore[call-arg]
+
+
+def test_placeholders_allowed_outside_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DB_APP_PASSWORD", "change-me-app")
+    assert Settings().environment == "test"  # type: ignore[call-arg]
+
+
+def test_reads_dotenv_file(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    monkeypatch.delenv("DB_APP_PASSWORD")
+    (tmp_path / ".env").write_text("DB_APP_PASSWORD=from-dotenv\n", encoding="utf-8")
+    assert Settings().db_app_password.get_secret_value() == "from-dotenv"  # type: ignore[call-arg]

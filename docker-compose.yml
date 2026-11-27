@@ -1,0 +1,110 @@
+# ThreatLens NT local stack. Start everything with: make up  (or: docker compose up -d --build)
+#
+# Values like ${DB_APP_PASSWORD} come from the .env file next to this one.
+# Each service is given only the variables it needs (no blanket env_file), so,
+# for example, the web app never sees the owner or superuser password.
+
+name: threatlens
+
+x-app-build: &app-build
+  context: .
+  dockerfile: docker/Dockerfile
+
+x-app-env: &app-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DB_HOST: db
+  DB_NAME: ${DB_NAME:-threatlens}
+  DB_APP_USER: ${DB_APP_USER:-threatlens_app}
+  DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env (run make env)}
+
+# Hardening for containers built from our own image.
+x-hardening: &hardening
+  read_only: true            # container filesystem is read-only
+  tmpfs: [/tmp]              # ...except a scratch /tmp in memory
+  cap_drop: [ALL]            # no Linux capabilities needed
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:16.16-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (run make env)}
+      DB_NAME: ${DB_NAME:-threatlens}
+      DB_OWNER_USER: ${DB_OWNER_USER:-threatlens_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env (run make env)}
+      DB_APP_USER: ${DB_APP_USER:-threatlens_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env (run make env)}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/db/init.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    # No "ports:" on purpose: the database is reachable only from other containers.
+    healthcheck:
+      # -h 127.0.0.1 forces TCP, which only succeeds once first-time init has
+      # finished (the init-time server listens on a Unix socket only).
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d $${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  migrate:
+    # One-shot job: apply database migrations as the owner role, then exit.
+    build: *app-build
+    image: threatlens-nt:dev
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *app-env
+      DB_OWNER_USER: ${DB_OWNER_USER:-threatlens_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD in .env (run make env)}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    <<: *hardening
+
+  app:
+    build: *app-build
+    image: threatlens-nt:dev
+    restart: unless-stopped
+    environment: *app-env
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"   # this computer only, not your network
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    <<: *hardening
+
+  worker:
+    build: *app-build
+    image: threatlens-nt:dev
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      WORKER_HEARTBEAT_MINUTES: ${WORKER_HEARTBEAT_MINUTES:-5}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    <<: *hardening
+
+  mail:
+    # Mailpit catches all outgoing email locally; nothing is delivered to the internet.
+    # Web UI: http://127.0.0.1:8025  SMTP (containers only): mail:1025
+    image: axllent/mailpit:v1.34.0
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db-data:

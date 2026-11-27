@@ -1,0 +1,10 @@
+# Allow-list: ignore everything, then add back only what the image needs.
+# This guarantees .env, .git, tests and local caches never end up in an image.
+*
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!app/
+!migrations/
+**/__pycache__
+**/*.pyc
