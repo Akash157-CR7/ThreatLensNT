@@ -16,7 +16,10 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 ROOT = Path(__file__).resolve().parents[2]
-TABLES = ("feed_runs", "threats", "iocs")
+TABLES = (
+    "feed_runs", "threats", "iocs",
+    "organisations", "assets", "vendor_aliases", "product_aliases",
+)  # fmt: skip
 
 
 def alembic_config(connection) -> Config:
@@ -46,4 +49,4 @@ def session_factory(db_engine: Engine) -> Iterator[sessionmaker[Session]]:
     """A session factory on the test database; every table is emptied after each test."""
     yield sessionmaker(bind=db_engine, expire_on_commit=False)
     with db_engine.begin() as connection:
-        connection.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY"))
+        connection.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))

@@ -3,8 +3,9 @@
 Plain-English cyber threat alerts for Northern Territory small businesses and community
 organisations that have no IT security staff.
 
-> **Status:** Phase 2 of 8. Foundation and feed collection (CISA KEV, ASD's ACSC, abuse.ch
-> ThreatFox) are working. Matching, alerts and the dashboard are built in later phases.
+> **Status:** Phase 3 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox) and
+> the organisation/asset inventory with product aliases are working. Matching, alerts and
+> the dashboard are built in later phases.
 > The full README (architecture, screenshots, demo) comes in Phase 8.
 
 ## Quick start
@@ -16,6 +17,8 @@ Prerequisites (all free): [Docker Desktop](https://www.docker.com/products/docke
 make env     # create .env with strong random passwords (once)
 make up      # build and start db, migrate, app, worker, mail
 make collect # optional: fetch every feed right now instead of waiting for the schedule
+make seed    # load product aliases + 3 fictional demo businesses
+make inventory  # list them
 ```
 
 The worker collects each feed on its own schedule. To include ThreatFox, add a free
@@ -42,6 +45,12 @@ make help    # list all commands
 
 Tests never use the network. Feed responses are saved fixtures in `tests/fixtures/`.
 
+## Organisations and assets
+
+Each business's software and devices are written in a small TOML file and imported with
+`make import FILE=...`. Product names are mapped to the names threat feeds use by a
+vendor-scoped alias table. See [docs/INVENTORY.md](docs/INVENTORY.md).
+
 ## Data sources
 
 | Source | Licence | Key |
@@ -58,6 +67,8 @@ Details, attribution and terms: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 - The web app and worker use a least-privilege database role; only migrations can change
   the schema ([ADR 0002](docs/decisions/0002-separate-database-roles.md)).
 - All ports listen on `127.0.0.1` only; the database has no host port.
+- Inventory files are validated in full before import (no partial imports), and real
+  ones belong in the git-ignored `data/private/` folder.
 - Containers run as a non-root user with a read-only filesystem and no Linux capabilities.
 
 ## Decisions

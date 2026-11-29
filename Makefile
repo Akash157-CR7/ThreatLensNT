@@ -1,9 +1,9 @@
 # Shortcuts for common tasks. Run `make help` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps migrate collect test test-unit test-db-up test-db-down lint format security audit check hooks
+.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import test test-unit test-db-up test-db-down lint format security audit check hooks
 
 help: ## Show this help
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
 
 env: ## Create .env with random passwords (first time only)
 	uv run python scripts/generate_env.py
@@ -25,6 +25,22 @@ migrate: ## Apply database migrations
 
 collect: ## Run every collector once now (in the worker container)
 	docker compose run --rm worker python -m app.collect all
+
+seed: ## Load the alias table and the 3 fictional demo businesses
+	docker compose run --rm worker python -m app.seed
+
+seed-clean: ## Delete the demo businesses (keeps aliases and real organisations)
+	docker compose run --rm worker python -m app.seed --remove-demo
+
+inventory: ## List organisations (more: python -m app.inventory_cli --help)
+	docker compose run --rm worker python -m app.inventory_cli orgs
+
+# The file's folder is mounted read-only into a one-off container (the database has
+# no host port, so the import has to run inside Docker).
+import: ## Import an inventory file: make import FILE=data/private/my_business.toml
+	@test -f "$(FILE)" || { echo "Usage: make import FILE=path/to/inventory.toml"; exit 2; }
+	docker compose run --rm -v "$(abspath $(dir $(FILE))):/import:ro" worker \
+		python -m app.inventory_cli import "/import/$(notdir $(FILE))"
 
 TEST_DATABASE_URL ?= postgresql+psycopg://postgres:threatlens-test@127.0.0.1:55432/threatlens_test
 

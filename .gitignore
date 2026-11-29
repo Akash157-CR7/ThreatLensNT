@@ -5,6 +5,9 @@
 *.pem
 *.key
 
+# Real customer inventories (contact emails are personal data)
+data/private/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -1,0 +1,319 @@
+# ThreatLens NT alias file: maps the names businesses use to the names CISA KEV uses.
+#
+# Loaded by `python -m app.seed` into the vendor_aliases / product_aliases tables.
+# Every name is normalised on load (lower case, punctuation removed), so write them
+# naturally. Canonical names follow KEV's own spelling (checked 2026-11-29, KEV
+# catalogue 2026.11.27) so that a business's asset and a KEV entry resolve to the
+# same pair.
+#
+# [[vendor]]   canonical + aliases: other names for a vendor.
+# [[product]]  vendor (optional) + aliases -> canonical:
+#              with `vendor`, the aliases apply only to that canonical vendor, which is
+#              what stops "office" ever capturing Trend Micro's "OfficeScan".
+#              Without `vendor`, they apply to any vendor (e.g. M365 bought through a
+#              reseller), so they need `canonical_vendor` and must be unambiguous.
+#
+# Deliberately NOT aliased (false-positive traps):
+# - "Exchange Online" / "SharePoint Online" are Microsoft-run cloud services. KEV's
+#   "Exchange Server" / "SharePoint" bugs are in the self-hosted servers.
+# - "Office" vs Trend Micro "OfficeScan", "Windows" vs "Windows Server" roles.
+# - Microsoft Edge is built on Chromium, but KEV lists Chromium bugs under Google.
+#   Handling that is a matching decision (Phase 4), not an alias.
+
+# ---------------------------------------------------------------- vendors
+
+[[vendor]]
+canonical = "Microsoft"
+aliases = ["MS", "MSFT", "Microsoft Corporation", "Microsoft Corp"]
+
+[[vendor]]
+canonical = "Google"
+aliases = ["Google LLC", "Alphabet"]
+
+[[vendor]]
+canonical = "Adobe"
+aliases = ["Adobe Inc", "Adobe Systems"]
+
+[[vendor]]
+canonical = "Apple"
+aliases = ["Apple Inc"]
+
+[[vendor]]
+canonical = "Cisco"
+aliases = ["Cisco Systems", "Cisco Meraki"]
+
+[[vendor]]
+canonical = "Fortinet"
+aliases = ["Fortinet Inc"]
+
+[[vendor]]
+canonical = "Trend Micro"
+aliases = ["TrendMicro", "Trend Micro Inc", "Trend Micro Incorporated"]
+
+[[vendor]]
+canonical = "TP-Link"
+aliases = ["TPLink", "TP Link Systems"]
+
+[[vendor]]
+canonical = "QNAP"
+aliases = ["QNAP Systems", "QNAP Systems Inc"]
+
+[[vendor]]
+canonical = "Synology"
+aliases = ["Synology Inc"]
+
+[[vendor]]
+canonical = "VMware"
+aliases = ["VMware by Broadcom", "VMware Inc"]
+
+[[vendor]]
+canonical = "Mozilla"
+aliases = ["Mozilla Foundation", "Mozilla Corporation"]
+
+[[vendor]]
+canonical = "SonicWall"
+aliases = ["Sonic Wall", "Dell SonicWall"]
+
+[[vendor]]
+canonical = "Ubiquiti"
+aliases = ["Ubiquiti Inc", "Ubiquiti Networks", "UBNT"]
+
+[[vendor]]
+canonical = "Veeam"
+aliases = ["Veeam Software"]
+
+[[vendor]]
+canonical = "Palo Alto Networks"
+aliases = ["Palo Alto", "PAN"]
+
+[[vendor]]
+canonical = "Zoho"
+aliases = ["ManageEngine", "Zoho Corporation"]
+
+[[vendor]]
+canonical = "PHP"
+aliases = ["PHP Group"]                   # KEV uses both
+
+[[vendor]]
+canonical = "D-Link"
+aliases = ["DLink"]
+
+[[vendor]]
+canonical = "Check Point"
+aliases = ["CheckPoint", "Check Point Software", "Check Point Software Technologies"]
+
+[[vendor]]
+canonical = "Barracuda Networks"
+aliases = ["Barracuda"]
+
+[[vendor]]
+canonical = "Hewlett Packard (HP)"
+aliases = ["HP", "HP Inc", "Hewlett Packard"]
+
+# ---------------------------------------------------------------- Microsoft
+
+[[product]]
+vendor = "Microsoft"
+canonical = "Office"
+aliases = [
+    "Microsoft 365", "Microsoft 365 Apps", "Microsoft 365 Apps for business", "M365",
+    "Office 365", "O365", "Office 2016", "Office 2019", "Office 2021", "Office 2024",
+    "Office LTSC",
+    # Office apps that KEV sometimes lists on their own:
+    "Word", "Excel", "PowerPoint", "Outlook", "Office Outlook", "Publisher",
+    "Visual Basic for Applications (VBA)",
+]
+
+[[product]]
+canonical_vendor = "Microsoft"             # any vendor: often bought through a reseller
+canonical = "Office"
+aliases = ["Microsoft 365", "M365", "Office 365", "O365", "Microsoft Office"]
+
+[[product]]
+vendor = "Microsoft"
+canonical = "Windows"
+aliases = [
+    "Windows 10", "Windows 11", "Windows 10 Pro", "Windows 11 Pro", "Windows 11 Home",
+    # Parts of Windows that KEV lists as separate products:
+    "Win32k", "MSHTML", "SMBv1", "SMBv1 server", "SMBv3", "Task Scheduler",
+    "Ancillary Function Driver (afd.sys)", "Windows Ancillary Function Driver for WinSock",
+    "Client-Server Run-time Subsystem (CSRSS)", "DWM Core Library", "Graphics Component",
+    "Graphics Device Interface (GDI)", "DirectX Graphics Kernel (DXGKRNL)",
+    "SmartScreen Prompt", "WinVerifyTrust function", "Update Notification Manager",
+    "Streaming Service", "Streaming Service Proxy", "Windows CNG Key Isolation Service",
+    "Windows COM+ Event System Service",
+]
+
+[[product]]
+vendor = "Microsoft"
+canonical = "Exchange Server"
+aliases = ["Exchange", "Exchange 2016", "Exchange 2019", "Exchange Server 2019"]
+
+[[product]]
+vendor = "Microsoft"
+canonical = "SharePoint Server"
+aliases = ["SharePoint", "SharePoint 2019", "SharePoint Subscription Edition"]
+
+[[product]]
+vendor = "Microsoft"
+canonical = "Defender"
+aliases = ["Windows Defender", "Defender Antivirus", "Malware Protection Engine"]
+
+# ---------------------------------------------------------------- network devices
+
+[[product]]
+vendor = "Fortinet"
+canonical = "FortiOS"
+aliases = ["FortiGate", "FortiGate firewall", "FortiWiFi"]
+
+[[product]]
+canonical_vendor = "Fortinet"
+canonical = "FortiOS"
+aliases = ["FortiGate"]
+
+[[product]]
+vendor = "SonicWall"
+canonical = "SonicOS"
+aliases = ["Firewall", "TZ270", "TZ370", "TZ470", "TZ570", "TZ670", "NSa 2700"]
+
+[[product]]
+vendor = "SonicWall"
+canonical = "SMA100"
+aliases = ["SMA 100", "SMA 100 Appliances", "SMA100 Appliances", "SSLVPN SMA100"]
+
+[[product]]
+vendor = "SonicWall"
+canonical = "SMA1000"
+aliases = ["SMA 1000", "SMA1000 Appliances", "SMA1000 appliance"]
+
+[[product]]
+vendor = "Cisco"
+canonical = "Small Business RV160, RV260, RV340, and RV345 Series Routers"
+aliases = ["RV160", "RV260", "RV340", "RV345", "RV340 router", "Small Business RV340"]
+
+[[product]]
+vendor = "Ubiquiti"
+canonical = "UniFi OS"
+aliases = ["UniFi Dream Machine", "UniFi Dream Machine Pro", "UDM", "UDM Pro", "Cloud Key"]
+
+[[product]]
+vendor = "Palo Alto Networks"
+canonical = "PAN-OS"
+aliases = ["PANOS"]
+
+# ---------------------------------------------------------------- storage and backup
+
+[[product]]
+vendor = "Synology"
+canonical = "DiskStation Manager (DSM)"
+aliases = ["DSM", "DiskStation", "DiskStation Manager", "NAS"]
+
+[[product]]
+vendor = "QNAP"
+canonical = "QTS"
+aliases = [
+    "NAS", "Turbo NAS", "Network Attached Storage (NAS)",
+    "QNAP Network-Attached Storage (NAS)",
+]
+
+[[product]]
+vendor = "Veeam"
+canonical = "Backup & Replication"
+aliases = ["Backup", "VBR", "Veeam Backup and Replication"]
+
+# ---------------------------------------------------------------- desktop software
+
+[[product]]
+vendor = "Adobe"
+canonical = "Acrobat and Reader"
+aliases = [
+    "Acrobat", "Reader", "Acrobat Reader", "Acrobat Reader DC", "Acrobat DC",
+    "Acrobat Pro", "Reader and Acrobat",
+]
+
+[[product]]
+vendor = "Google"
+canonical = "Chrome"
+aliases = [
+    "Chromium", "Chrome Blink", "Chrome FreeType", "Chrome Media", "Chrome WebAudio",
+    "Chromium V8", "Chromium Animation", "Chromium Blink", "Chromium GPU",
+    "Chromium Indexed DB API", "Chromium Intents", "Chromium Mojo",
+    "Chromium Network Service", "Chromium PopupBlocker", "Chromium Portals",
+    "Chromium Skia", "Chromium WebGL", "Chromium WebP", "Chromium WebRTC",
+    "Chromium libvpx", "Skia", "Dawn",
+]
+
+[[product]]
+vendor = "Google"
+canonical_vendor = "Android"
+canonical = "Android OS"
+aliases = ["Android"]
+
+[[product]]
+vendor = "Apple"
+canonical = "iOS"
+aliases = ["iPhone"]
+
+[[product]]
+vendor = "Apple"
+canonical = "iPadOS"
+aliases = ["iPad"]
+
+[[product]]
+vendor = "Apple"
+canonical = "macOS"
+aliases = ["Mac", "MacBook", "iMac", "OS X", "Mac OS X"]
+
+[[product]]
+vendor = "Trend Micro"
+canonical = "Worry-Free Business Security"
+aliases = ["WFBS", "Worry Free"]
+
+[[product]]
+vendor = "ConnectWise"
+canonical = "ScreenConnect"
+aliases = ["Screen Connect", "ConnectWise Control", "Control"]
+
+[[product]]
+canonical_vendor = "ConnectWise"
+canonical = "ScreenConnect"
+aliases = ["ScreenConnect"]
+
+# ---------------------------------------------------------------- servers and websites
+
+[[product]]
+vendor = "WordPress"
+canonical = "WordPress"
+aliases = ["Core", "WordPress Core"]
+
+[[product]]
+vendor = "VMware"
+canonical = "vCenter Server"
+aliases = ["vCenter", "VCSA", "vCenter Server Appliance"]
+
+[[product]]
+vendor = "Broadcom"                        # KEV files newer VMware bugs under Broadcom
+canonical_vendor = "VMware"
+canonical = "vCenter Server"
+aliases = ["VMware vCenter", "VMware vCenter Server"]
+
+[[product]]
+vendor = "Broadcom"
+canonical_vendor = "VMware"
+canonical = "ESXi"
+aliases = ["VMware ESXi"]
+
+[[product]]
+vendor = "Broadcom"
+canonical_vendor = "VMware"
+canonical = "Aria Operations"
+aliases = ["VMware Aria Operations"]
+
+[[product]]
+vendor = "Atlassian"
+canonical = "Confluence Server and Data Center"
+aliases = [
+    "Confluence", "Confluence Server", "Confluence Data Center",
+    "Confluence Data Center and Server", "Confluence Server/Data Center",
+    "Confluence Server and Data Server",
+]

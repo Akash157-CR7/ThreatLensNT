@@ -1,0 +1,205 @@
+# Three FICTIONAL Northern Territory businesses for demos and tests.
+#
+# Any resemblance to a real business is accidental. Email addresses use the reserved
+# `.example` domain (RFC 2606), so nothing can ever be delivered to a real inbox.
+# Load with `python -m app.seed`; remove with `python -m app.seed --remove-demo`.
+#
+# This file is also the template for a real inventory: copy it into the git-ignored
+# data/private/ folder, edit it, then run `python -m app.inventory_cli import <file>`.
+#
+# The software lists are realistic for each kind of business, and are chosen so the
+# matching engine (Phase 4) meets true matches, near misses and traps:
+# - FortiGate, ScreenConnect, Synology, Veeam, SonicWall, QNAP, Cisco RV340 and Archer
+#   AX21 all appear in CISA KEV.
+# - MYOB, Xero and Square are cloud services: no CVEs, so no KEV matches (expected).
+# - SharePoint Online is not SharePoint Server; Trend Micro Worry-Free sits beside
+#   Microsoft Office (the "Office" vs "OfficeScan" trap).
+
+[[organisation]]
+name = "Top End Ledger Co."
+sector = "Accounting and bookkeeping"
+town = "Darwin"
+contact_email = "it@topendledger.example"
+demo = true
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "Microsoft 365"
+  category = "office"
+  notes = "Business Standard licences for 6 staff: Outlook, Word, Excel, Teams."
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "Windows 11"
+  version = "23H2"
+  category = "os"
+  notes = "6 staff laptops and the reception PC."
+
+  [[organisation.asset]]
+  vendor = "MYOB"
+  product = "AccountRight"
+  category = "accounting"
+  notes = "Cloud company files for about 40 clients."
+
+  [[organisation.asset]]
+  vendor = "Xero"
+  product = "Xero"
+  category = "accounting"
+  notes = "Used for clients who prefer Xero."
+
+  [[organisation.asset]]
+  vendor = "Fortinet"
+  product = "FortiGate"
+  version = "7.2.8"
+  category = "firewall"
+  notes = "FortiGate 60F at the office. SSL-VPN is on so staff can work from home."
+
+  [[organisation.asset]]
+  vendor = "Synology"
+  product = "Synology NAS"
+  version = "7.2"
+  category = "nas"
+  notes = "Holds scanned client documents (tax file numbers!)."
+
+  [[organisation.asset]]
+  vendor = "Veeam"
+  product = "Backup & Replication"
+  version = "12.1"
+  category = "backup"
+  notes = "Nightly backup of the NAS to an external drive."
+
+  [[organisation.asset]]
+  vendor = "Adobe"
+  product = "Acrobat Reader"
+  category = "office"
+
+  [[organisation.asset]]
+  vendor = "Google"
+  product = "Chrome"
+  category = "browser"
+
+  [[organisation.asset]]
+  vendor = "ConnectWise"
+  product = "ScreenConnect"
+  category = "remote-access"
+  notes = "Self-hosted by our outsourced IT provider for remote support."
+
+[[organisation]]
+name = "Katherine River Trails"
+sector = "Tourism: guided river and walking tours"
+town = "Katherine"
+contact_email = "bookings@katherinerivertrails.example"
+demo = true
+
+  [[organisation.asset]]
+  vendor = "WordPress"
+  product = "WordPress"
+  version = "6.4"
+  category = "website"
+  notes = "Self-hosted website on shared hosting."
+
+  [[organisation.asset]]
+  vendor = "Automattic"
+  product = "WooCommerce"
+  version = "8.5"
+  category = "website"
+  notes = "WordPress plugin for online tour bookings."
+
+  [[organisation.asset]]
+  vendor = "Apple"
+  product = "iPhone"
+  version = "17"
+  category = "mobile"
+  notes = "Guides' phones (bookings app, maps, emergency contacts)."
+
+  [[organisation.asset]]
+  vendor = "Apple"
+  product = "iPad"
+  category = "mobile"
+  notes = "Check-in at the visitor kiosk."
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "Windows 10"
+  version = "22H2"
+  category = "os"
+  notes = "Front-desk PC. Windows 10 support ended in October 2025."
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "Office 2019"
+  category = "office"
+
+  [[organisation.asset]]
+  vendor = "TP-Link"
+  product = "Archer AX21"
+  category = "router"
+  notes = "Office router."
+
+  [[organisation.asset]]
+  vendor = "Ubiquiti"
+  product = "UniFi Dream Machine"
+  category = "wifi"
+  notes = "Guest Wi-Fi at the visitor centre."
+
+  [[organisation.asset]]
+  vendor = "Square"
+  product = "Square Point of Sale"
+  category = "pos"
+  notes = "Card payments at the kiosk."
+
+[[organisation]]
+name = "Red Centre Community Hub"
+sector = "Community services (not-for-profit)"
+town = "Alice Springs"
+contact_email = "admin@redcentrehub.example"
+demo = true
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "Microsoft 365"
+  category = "office"
+  notes = "Not-for-profit licences for 12 staff and volunteers."
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "SharePoint Online"
+  category = "office"
+  notes = "Shared documents. A cloud service run by Microsoft, not a server we host."
+
+  [[organisation.asset]]
+  vendor = "Microsoft"
+  product = "Windows 11"
+  version = "24H2"
+  category = "os"
+
+  [[organisation.asset]]
+  vendor = "SonicWall"
+  product = "TZ370"
+  version = "7.0.1"
+  category = "firewall"
+
+  [[organisation.asset]]
+  vendor = "QNAP"
+  product = "QNAP NAS"
+  version = "5.1"
+  category = "nas"
+  notes = "Client case files. Remote access via myQNAPcloud is turned on."
+
+  [[organisation.asset]]
+  vendor = "Cisco"
+  product = "RV340"
+  category = "router"
+  notes = "VPN link to the youth centre across town."
+
+  [[organisation.asset]]
+  vendor = "Trend Micro"
+  product = "Worry-Free Business Security"
+  version = "10.0"
+  category = "security"
+  notes = "Antivirus on all PCs."
+
+  [[organisation.asset]]
+  vendor = "Mozilla"
+  product = "Firefox"
+  category = "browser"
