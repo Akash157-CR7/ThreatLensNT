@@ -104,6 +104,7 @@ def run_import(session: Session, path: str) -> str:
         f"  assets: {summary.assets_added} added, {summary.assets_updated} updated, "
         f"{summary.assets_removed} removed"
     )
+    lines.append("Next: make match   (or wait for the worker's next run)")
     return "\n".join(lines)
 
 

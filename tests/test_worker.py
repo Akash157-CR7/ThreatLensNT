@@ -8,7 +8,10 @@ import pytest
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app import worker
+from app.collectors import RunSummary
 from app.config import Settings
+from app.matching.store import MatchSummary
+from app.models import RunStatus
 
 
 def test_scheduler_has_heartbeat_job(settings: Settings) -> None:
@@ -95,8 +98,64 @@ def test_disabling_startup_runs_does_not_pause_jobs(monkeypatch: pytest.MonkeyPa
         scheduler.shutdown(wait=False)
 
 
+def fake_run(ran: list[str], new: int = 0, updated: int = 0):
+    """A stand-in for run_collector that records the source and reports some changes."""
+
+    def run(collector, _factory) -> RunSummary:
+        ran.append(collector.source.value)
+        return RunSummary(collector.source.value, RunStatus.SUCCESS, items_new=new,
+                          items_updated=updated)  # fmt: skip
+
+    return run
+
+
 def test_collect_job_runs_named_collector(monkeypatch: pytest.MonkeyPatch) -> None:
     ran: list[str] = []
-    monkeypatch.setattr(worker, "run_collector", lambda c, _f: ran.append(c.source.value))
+    monkeypatch.setattr(worker, "run_collector", fake_run(ran))
+    monkeypatch.setattr(worker, "match_job", lambda: ran.append("match"))
     worker.collect_job("asd")
-    assert ran == ["asd_acsc"]
+    assert ran == ["asd_acsc"]  # nothing new, so no matching
+
+
+@pytest.mark.parametrize(
+    ("name", "new", "updated", "matched"),
+    [("kev", 1, 0, True), ("asd", 0, 2, True), ("kev", 0, 0, False), ("threatfox", 5, 0, False)],
+)
+def test_collect_job_matches_after_new_threats(
+    monkeypatch: pytest.MonkeyPatch, name: str, new: int, updated: int, matched: bool
+) -> None:
+    ran: list[str] = []
+    monkeypatch.setattr(worker, "run_collector", fake_run(ran, new, updated))
+    monkeypatch.setattr(worker, "match_job", lambda: ran.append("match"))
+    worker.collect_job(name)
+    assert ("match" in ran) is matched
+
+
+def test_match_job_has_its_own_schedule(settings: Settings) -> None:
+    jobs = {job.id: job for job in worker.build_scheduler(settings).get_jobs()}
+    job = jobs["match"]
+    assert job.trigger.interval == timedelta(hours=24)
+    assert job.max_instances == 1
+    last_collector = max(jobs[f"collect_{n}"].next_run_time for n in ("kev", "asd", "threatfox"))
+    assert job.next_run_time > last_collector  # start-up matching runs after collection
+
+
+def test_match_job_logs_results(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    summaries = [MatchSummary(1, total=4, new=2, needs_review=1), MatchSummary(2, total=1)]
+    monkeypatch.setattr(worker, "match_all", lambda _factory, _settings: summaries)
+    with caplog.at_level(logging.INFO, logger="app.worker"):
+        worker.match_job()
+    assert "Matched 2 organisations: 5 matches, 2 new, 1 need review" in caplog.text
+
+
+def test_match_job_never_crashes_the_worker(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(_factory, _settings):
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(worker, "match_all", broken)
+    worker.match_job()
+    assert "Matching failed" in caplog.text

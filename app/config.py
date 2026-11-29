@@ -78,6 +78,19 @@ class Settings(BaseSettings):
     threatfox_days: int = Field(default=1, ge=1, le=7)  # API maximum is 7
     threatfox_interval_hours: int = Field(default=6, ge=1, le=168)
 
+    # Matching (docs/MATCHING.md). Confidence is 0-1: below `min` is no match, from
+    # `min` up to `auto` is "needs review", and `auto` or above is a match.
+    match_min_confidence: float = Field(default=0.85, ge=0.5, le=1)
+    match_auto_confidence: float = Field(default=0.95, ge=0.5, le=1)
+    match_interval_hours: int = Field(default=24, ge=1, le=168)  # refreshes risk scores
+
+    @model_validator(mode="after")
+    def match_thresholds_in_order(self) -> Self:
+        """The review band must not be upside down."""
+        if self.match_auto_confidence < self.match_min_confidence:
+            raise ValueError("MATCH_AUTO_CONFIDENCE must be >= MATCH_MIN_CONFIDENCE")
+        return self
+
     @field_validator("threatfox_auth_key", mode="before")
     @classmethod
     def empty_key_means_none(cls, value: object) -> object:

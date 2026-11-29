@@ -1,9 +1,11 @@
-"""Background worker: collects every feed on its own schedule.
+"""Background worker: collects every feed on its own schedule, then matches.
 
 Run with: python -m app.worker
 
 Each feed is a separate scheduled job, so a slow or failing feed never delays
 or breaks the others (and failures are recorded in feed_runs, not raised).
+Matching runs whenever a matchable feed brings new or changed threats, and once a
+day regardless, because risk scores depend on how old a threat is.
 """
 
 import logging
@@ -20,6 +22,7 @@ from app.collectors.http import build_client
 from app.config import Settings, get_settings
 from app.db import check_database, get_engine, get_session_factory
 from app.log_config import configure_logging
+from app.matching.store import match_all
 
 # Explicit name: when run as `python -m app.worker`, __name__ would be "__main__".
 logger = logging.getLogger("app.worker")
@@ -27,13 +30,35 @@ logger = logging.getLogger("app.worker")
 TIMEZONE = ZoneInfo("Australia/Darwin")
 JITTER_SECONDS = 300  # spread requests out a little, rather than always on the hour
 STARTUP_STAGGER_SECONDS = 15  # first runs at start-up are spaced apart
+MATCHABLE_COLLECTORS = frozenset({"kev", "asd"})  # ThreatFox IOCs never name products
 
 
 def collect_job(name: str) -> None:
-    """Scheduled job: run one collector (it records its own outcome in feed_runs)."""
+    """Scheduled job: run one collector (it records its own outcome in feed_runs).
+
+    If it brought new or changed threats, match them straight away.
+    """
     settings = get_settings()
     with build_client(settings) as client:
-        run_collector(COLLECTORS[name](settings, client), get_session_factory())
+        summary = run_collector(COLLECTORS[name](settings, client), get_session_factory())
+    if name in MATCHABLE_COLLECTORS and summary.items_new + summary.items_updated > 0:
+        match_job()
+
+
+def match_job() -> None:
+    """Scheduled job: re-match every organisation. Errors are logged, never raised."""
+    try:
+        summaries = match_all(get_session_factory(), get_settings())
+    except Exception:
+        logger.exception("Matching failed")
+        return
+    logger.info(
+        "Matched %s organisations: %s matches, %s new, %s need review",
+        len(summaries),
+        sum(s.total for s in summaries),
+        sum(s.new for s in summaries),
+        sum(s.needs_review for s in summaries),
+    )
 
 
 def collector_interval_hours(settings: Settings) -> dict[str, int]:
@@ -84,6 +109,22 @@ def build_scheduler(settings: Settings) -> BlockingScheduler:
             misfire_grace_time=3600,  # still run if up to an hour late (e.g. after sleep)
             replace_existing=True,
         )
+
+    # After the collectors' first runs, so start-up matching sees fresh data.
+    first_match: dict[str, datetime] = {}
+    if settings.collect_on_startup:
+        delay = STARTUP_STAGGER_SECONDS * (len(collector_interval_hours(settings)) + 1)
+        first_match["next_run_time"] = now + timedelta(seconds=delay)
+    scheduler.add_job(
+        match_job,
+        IntervalTrigger(hours=settings.match_interval_hours, timezone=TIMEZONE),
+        id="match",
+        **first_match,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
+        replace_existing=True,
+    )
     return scheduler
 
 

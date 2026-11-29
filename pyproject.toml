@@ -19,6 +19,7 @@ dependencies = [
     "httpx2>=2.16,<3",
     "defusedxml>=0.7.1,<0.8",
     "email-validator>=2.2,<3",
+    "rapidfuzz>=3.14,<4",
 ]
 
 [dependency-groups]

@@ -3,9 +3,9 @@
 Plain-English cyber threat alerts for Northern Territory small businesses and community
 organisations that have no IT security staff.
 
-> **Status:** Phase 3 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox) and
-> the organisation/asset inventory with product aliases are working. Matching, alerts and
-> the dashboard are built in later phases.
+> **Status:** Phase 4 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox),
+> the organisation/asset inventory with product aliases, and threat matching with a risk
+> score are working. Alerts and the dashboard are built in later phases.
 > The full README (architecture, screenshots, demo) comes in Phase 8.
 
 ## Quick start
@@ -19,6 +19,7 @@ make up      # build and start db, migrate, app, worker, mail
 make collect # optional: fetch every feed right now instead of waiting for the schedule
 make seed    # load product aliases + 3 fictional demo businesses
 make inventory  # list them
+make match ORG=1 DRY=1  # which threats affect business 1, ranked by risk (saves nothing)
 ```
 
 The worker collects each feed on its own schedule. To include ThreatFox, add a free
@@ -50,6 +51,14 @@ Tests never use the network. Feed responses are saved fixtures in `tests/fixture
 Each business's software and devices are written in a small TOML file and imported with
 `make import FILE=...`. Product names are mapped to the names threat feeds use by a
 vendor-scoped alias table. See [docs/INVENTORY.md](docs/INVENTORY.md).
+
+## Matching and risk score
+
+Threats are matched to each business's products by explainable rules (exact names,
+parts of combined names, KEV descriptions, same-vendor fuzzy matching, ASD text), and
+uncertain matches are held for review instead of alerted on. Each match gets a 0-100
+risk score: KEV > ransomware > recency > CVSS > confidence. See
+[docs/MATCHING.md](docs/MATCHING.md).
 
 ## Data sources
 

@@ -7,6 +7,7 @@ Set TEST_DATABASE_URL to run them (`make test` does this using the disposable
 
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -15,10 +16,15 @@ from alembic.config import Config
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.inventory import ALIAS_FILE, DEMO_FILE
+from app.inventory.schemas import AliasFile, InventoryFile, read_toml
+from app.inventory.store import import_inventory, replace_aliases
+from app.models import Threat
+
 ROOT = Path(__file__).resolve().parents[2]
 TABLES = (
     "feed_runs", "threats", "iocs",
-    "organisations", "assets", "vendor_aliases", "product_aliases",
+    "organisations", "assets", "vendor_aliases", "product_aliases", "matches",
 )  # fmt: skip
 
 
@@ -50,3 +56,47 @@ def session_factory(db_engine: Engine) -> Iterator[sessionmaker[Session]]:
     yield sessionmaker(bind=db_engine, expire_on_commit=False)
     with db_engine.begin() as connection:
         connection.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
+
+
+def add_threat(
+    session: Session,
+    external_id: str,
+    vendor: str | None,
+    product: str | None,
+    *,
+    ransomware: bool = False,
+    days_ago: int = 10,
+    source: str = "cisa_kev",
+    description: str = "A flaw.",
+) -> int:
+    """Insert a minimal threat row and return its id."""
+    threat = Threat(
+        source=source, external_id=external_id,
+        threat_type="vulnerability" if source == "cisa_kev" else "alert",
+        title=f"{vendor} {product}", vendor=vendor, product=product, description=description,
+        ransomware_flag=ransomware, cve_ids=[], raw={}, content_hash="h",
+        published_at=datetime.now(UTC) - timedelta(days=days_ago),
+    )  # fmt: skip
+    session.add(threat)
+    session.flush()
+    return threat.id
+
+
+@pytest.fixture
+def matching_db(session_factory: sessionmaker[Session]) -> sessionmaker[Session]:
+    """The test database with aliases, the three demo businesses and four threats.
+
+    Expected matches: Office (ransomware) hits all three businesses, FortiOS hits
+    Top End Ledger, "Worry-Free ... Agents" is a fuzzy needs-review for Red Centre,
+    and the ASD item matches nobody.
+    """
+    with session_factory() as session:
+        replace_aliases(session, read_toml(ALIAS_FILE, AliasFile))
+        import_inventory(session, read_toml(DEMO_FILE, InventoryFile))
+        add_threat(session, "CVE-2026-0001", "Microsoft", "Office", ransomware=True)
+        add_threat(session, "CVE-2026-0002", "Fortinet", "FortiOS", days_ago=400)
+        add_threat(session, "CVE-2026-0003", "Trend Micro", "Worry-Free Business Security Agents")
+        add_threat(session, "https://www.cyber.gov.au/x", None, None, source="asd_acsc",
+                   description="Advice on backups for small business.")  # fmt: skip
+        session.commit()
+    return session_factory

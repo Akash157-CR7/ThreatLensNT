@@ -60,6 +60,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"{summary.assets_removed} removed."
             )
         session.commit()
+    if demo is not None:
+        print("Next: make match   (matches collected threats to these businesses)")
     return 0
 
 

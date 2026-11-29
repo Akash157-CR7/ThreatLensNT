@@ -100,3 +100,20 @@ def test_threatfox_key_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = Settings()  # type: ignore[call-arg]
     assert settings.threatfox_key_configured() is True
     assert "real-looking-key" not in repr(settings)
+
+
+def test_match_thresholds_default(settings: Settings) -> None:
+    assert (settings.match_min_confidence, settings.match_auto_confidence) == (0.85, 0.95)
+
+
+def test_match_thresholds_must_not_be_upside_down(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MATCH_MIN_CONFIDENCE", "0.9")
+    monkeypatch.setenv("MATCH_AUTO_CONFIDENCE", "0.8")
+    with pytest.raises(ValidationError, match="MATCH_AUTO_CONFIDENCE"):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_match_threshold_range(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MATCH_MIN_CONFIDENCE", "0.1")
+    with pytest.raises(ValidationError):
+        Settings()  # type: ignore[call-arg]
