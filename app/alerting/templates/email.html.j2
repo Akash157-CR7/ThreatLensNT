@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ c.subject }}</title>
+</head>
+<body style="margin:0;padding:16px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#18181b;">
+<div style="max-width:640px;margin:0 auto;background:#ffffff;padding:24px;border-radius:8px;">
+  <p>Hello {{ c.organisation }},</p>
+  <p>{{ c.intro }}</p>
+  {% for e in c.entries %}
+  <div style="border-top:4px solid {{ band_colours[e.band] }};margin-top:24px;padding-top:12px;">
+    <h2 style="font-size:20px;margin:0 0 4px;">{{ loop.index }}. {{ e.heading }}</h2>
+    <p style="margin:0 0 12px;"><strong style="color:{{ band_colours[e.band] }};">{{ e.band|capitalize }} risk</strong> ({{ e.score }} out of 100)</p>
+
+    <h3 style="font-size:16px;margin:12px 0 4px;">What is happening?</h3>
+    <p style="margin:0;">{{ e.what }}</p>
+    {% if e.ransomware_note %}<p style="margin:8px 0 0;"><strong>{{ e.ransomware_note }}</strong></p>{% endif %}
+
+    <h3 style="font-size:16px;margin:12px 0 4px;">Does it affect you?</h3>
+    <p style="margin:0;">Yes. You told us you use: <strong>{{ e.affects|join(", ") }}</strong>.</p>
+    <p style="margin:4px 0 0;color:#52525b;">{{ version_note }}</p>
+
+    <h3 style="font-size:16px;margin:12px 0 4px;">What should you do?</h3>
+    <ol style="margin:0;padding-left:24px;">
+      {% for step in e.steps %}<li style="margin-bottom:4px;">{{ step }}</li>{% endfor %}
+    </ol>
+
+    <h3 style="font-size:16px;margin:12px 0 4px;">By when?</h3>
+    <p style="margin:0;">Please fix this <strong>{{ e.deadline }}</strong>.</p>
+
+    <div style="margin-top:12px;padding:12px;background:#f4f4f5;border-radius:6px;font-size:14px;color:#3f3f46;">
+      <p style="margin:0 0 4px;"><strong>For your IT provider:</strong></p>
+      {% for d in e.details %}
+      <p style="margin:8px 0 0;"><strong>{{ d.identifier }}</strong>, {{ d.title }}<br>{{ d.description }}</p>
+      {% if d.vendor_url %}<p style="margin:4px 0 0;">Vendor's instructions: <a href="{{ d.vendor_url }}">{{ d.vendor_url }}</a></p>{% endif %}
+      {% if d.reference_url %}<p style="margin:4px 0 0;">More detail: <a href="{{ d.reference_url }}">{{ d.reference_url }}</a></p>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if c.hidden %}
+  <p style="margin-top:24px;">And <strong>{{ c.hidden }} more {{ c.hidden_unit }}</strong>. Across all {{ c.total }} issues: {{ c.band_summary }}. These will be listed on your ThreatLens NT dashboard.</p>
+  {% endif %}
+  <hr style="border:none;border-top:1px solid #e4e4e7;margin:24px 0 12px;">
+  <p style="font-size:13px;color:#52525b;margin:0;">Why you got this email: {{ c.organisation }} is registered with ThreatLens NT. If something here is wrong (for example, you no longer use a product), reply and tell us. ThreatLens NT is a non-commercial project. This email has no tracking.</p>
+  {% for credit in c.credits %}<p style="font-size:13px;color:#52525b;margin:4px 0 0;">{{ credit }}</p>{% endfor %}
+</div>
+</body>
+</html>

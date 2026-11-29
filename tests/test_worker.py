@@ -8,10 +8,11 @@ import pytest
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app import worker
+from app.alerting.store import AlertRun
 from app.collectors import RunSummary
 from app.config import Settings
 from app.matching.store import MatchSummary
-from app.models import RunStatus
+from app.models import AlertKind, RunStatus
 
 
 def test_scheduler_has_heartbeat_job(settings: Settings) -> None:
@@ -140,14 +141,53 @@ def test_match_job_has_its_own_schedule(settings: Settings) -> None:
     assert job.next_run_time > last_collector  # start-up matching runs after collection
 
 
-def test_match_job_logs_results(
+def test_match_job_logs_results_then_alerts(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     summaries = [MatchSummary(1, total=4, new=2, needs_review=1), MatchSummary(2, total=1)]
     monkeypatch.setattr(worker, "match_all", lambda _factory, _settings: summaries)
+    alerted: list[bool] = []
+    monkeypatch.setattr(worker, "alert_job", lambda: alerted.append(True))
     with caplog.at_level(logging.INFO, logger="app.worker"):
         worker.match_job()
     assert "Matched 2 organisations: 5 matches, 2 new, 1 need review" in caplog.text
+    assert alerted == [True]
+
+
+@pytest.mark.parametrize(("kind", "label"), [(None, "immediate"), (AlertKind.DIGEST, "digest")])
+def test_alert_job_logs_results(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+    kind: AlertKind | None, label: str,
+) -> None:  # fmt: skip
+    seen: list[AlertKind | None] = []
+
+    def fake_run(_factory, _settings, _mailer, *, kind):
+        seen.append(kind)
+        return [AlertRun(1, AlertKind.FIRST, items=3, sent=1), AlertRun(2, failed=1)]
+
+    monkeypatch.setattr(worker, "run_alerts", fake_run)
+    with caplog.at_level(logging.INFO, logger="app.worker"):
+        worker.alert_job(kind)
+    assert seen == [kind]
+    assert f"Alerts ({label}): 1 created, 1 sent, 1 failed" in caplog.text
+
+
+def test_alert_job_never_crashes_the_worker(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("smtp went away")
+
+    monkeypatch.setattr(worker, "run_alerts", broken)
+    worker.alert_job()
+    assert "Alerting failed" in caplog.text
+
+
+def test_digest_runs_weekly_in_darwin_time(settings: Settings) -> None:
+    job = worker.build_scheduler(settings).get_job("digest")
+    assert job.args == (AlertKind.DIGEST,)
+    assert str(job.trigger) == "cron[day_of_week='mon', hour='8']"
+    assert str(job.trigger.timezone) == "Australia/Darwin"
 
 
 def test_match_job_never_crashes_the_worker(

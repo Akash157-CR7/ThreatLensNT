@@ -1,33 +1,39 @@
-"""Background worker: collects every feed on its own schedule, then matches.
+"""Background worker: collects every feed on its own schedule, matches, and alerts.
 
 Run with: python -m app.worker
 
 Each feed is a separate scheduled job, so a slow or failing feed never delays
 or breaks the others (and failures are recorded in feed_runs, not raised).
 Matching runs whenever a matchable feed brings new or changed threats, and once a
-day regardless, because risk scores depend on how old a threat is.
+day regardless, because risk scores depend on how old a threat is. Each matching run
+is followed by alerting (first summaries, immediate alerts, retries); the digest has
+its own weekly schedule.
 """
 
 import logging
 import signal
 from datetime import datetime, timedelta
 from types import FrameType
-from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+from app.alerting.mailer import SmtpMailer
+from app.alerting.store import run_alerts
+from app.clock import LOCAL_TZ
 from app.collectors import COLLECTORS, run_collector
 from app.collectors.http import build_client
 from app.config import Settings, get_settings
 from app.db import check_database, get_engine, get_session_factory
 from app.log_config import configure_logging
 from app.matching.store import match_all
+from app.models import AlertKind
 
 # Explicit name: when run as `python -m app.worker`, __name__ would be "__main__".
 logger = logging.getLogger("app.worker")
 
-TIMEZONE = ZoneInfo("Australia/Darwin")
+TIMEZONE = LOCAL_TZ
 JITTER_SECONDS = 300  # spread requests out a little, rather than always on the hour
 STARTUP_STAGGER_SECONDS = 15  # first runs at start-up are spaced apart
 MATCHABLE_COLLECTORS = frozenset({"kev", "asd"})  # ThreatFox IOCs never name products
@@ -58,6 +64,24 @@ def match_job() -> None:
         sum(s.total for s in summaries),
         sum(s.new for s in summaries),
         sum(s.needs_review for s in summaries),
+    )
+    alert_job()
+
+
+def alert_job(kind: AlertKind | None = None) -> None:
+    """Scheduled job: send due alerts (or the digest). Errors are logged, never raised."""
+    settings = get_settings()
+    try:
+        runs = run_alerts(get_session_factory(), settings, SmtpMailer(settings), kind=kind)
+    except Exception:
+        logger.exception("Alerting failed")
+        return
+    logger.info(
+        "Alerts (%s): %s created, %s sent, %s failed",
+        kind.value if kind else "immediate",
+        sum(r.created is not None for r in runs),
+        sum(r.sent for r in runs),
+        sum(r.failed for r in runs),
     )
 
 
@@ -125,6 +149,20 @@ def build_scheduler(settings: Settings) -> BlockingScheduler:
         misfire_grace_time=3600,
         replace_existing=True,
     )
+
+    scheduler.add_job(
+        alert_job,
+        CronTrigger(
+            day_of_week=settings.alert_digest_day, hour=settings.alert_digest_hour,
+            timezone=TIMEZONE,
+        ),
+        args=[AlertKind.DIGEST],
+        id="digest",
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=6 * 3600,  # e.g. the laptop was asleep at 8am: still send it
+        replace_existing=True,
+    )  # fmt: skip
     return scheduler
 
 

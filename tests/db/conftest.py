@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TABLES = (
     "feed_runs", "threats", "iocs",
     "organisations", "assets", "vendor_aliases", "product_aliases", "matches",
+    "alerts", "alert_items",
 )  # fmt: skip
 
 

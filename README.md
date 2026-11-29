@@ -3,9 +3,9 @@
 Plain-English cyber threat alerts for Northern Territory small businesses and community
 organisations that have no IT security staff.
 
-> **Status:** Phase 4 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox),
-> the organisation/asset inventory with product aliases, and threat matching with a risk
-> score are working. Alerts and the dashboard are built in later phases.
+> **Status:** Phase 5 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox),
+> the organisation/asset inventory with product aliases, threat matching with a risk
+> score, and plain-English email alerts are working. The dashboard comes in Phase 6.
 > The full README (architecture, screenshots, demo) comes in Phase 8.
 
 ## Quick start
@@ -20,6 +20,8 @@ make collect # optional: fetch every feed right now instead of waiting for the s
 make seed    # load product aliases + 3 fictional demo businesses
 make inventory  # list them
 make match ORG=1 DRY=1  # which threats affect business 1, ranked by risk (saves nothing)
+make alerts-preview ORG=1  # the plain-English email business 1 would get (sends nothing)
+make alerts  # send it; read it in Mailpit at http://127.0.0.1:8025
 ```
 
 The worker collects each feed on its own schedule. To include ThreatFox, add a free
@@ -59,6 +61,14 @@ parts of combined names, KEV descriptions, same-vendor fuzzy matching, ASD text)
 uncertain matches are held for review instead of alerted on. Each match gets a 0-100
 risk score: KEV > ransomware > recency > CVSS > confidence. See
 [docs/MATCHING.md](docs/MATCHING.md).
+
+## Plain-English alerts
+
+Each email answers four questions: what is happening, does it affect you (which of your
+products), what should you do (1-3 steps) and by when. A business's first email is one
+summary of everything already known; after that, urgent matches (score 70+) are sent
+straight away and the rest in a weekly digest. An outbox and a database constraint make
+sure no match is ever emailed twice. See [docs/ALERTS.md](docs/ALERTS.md).
 
 ## Data sources
 

@@ -117,3 +117,44 @@ def test_match_threshold_range(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MATCH_MIN_CONFIDENCE", "0.1")
     with pytest.raises(ValidationError):
         Settings()  # type: ignore[call-arg]
+
+
+def test_smtp_defaults_point_at_mailpit(settings: Settings) -> None:
+    assert (settings.smtp_host, settings.smtp_port, settings.smtp_starttls) == ("mail", 1025, False)
+    assert settings.alert_immediate_min_score == 70
+
+
+def test_empty_smtp_login_means_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SMTP_USERNAME", "")
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    settings = Settings()  # type: ignore[call-arg]
+    assert settings.smtp_username is None and settings.smtp_password is None
+
+
+def production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DB_APP_PASSWORD", "a-real-password")
+    monkeypatch.setenv("DB_OWNER_PASSWORD", "another-real-password")
+
+
+def test_production_needs_tls_for_a_remote_smtp_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    production(monkeypatch)
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.org")
+    with pytest.raises(ValidationError, match="SMTP_STARTTLS"):
+        Settings()  # type: ignore[call-arg]
+    monkeypatch.setenv("SMTP_STARTTLS", "true")
+    assert Settings().smtp_starttls is True  # type: ignore[call-arg]
+
+
+def test_production_may_use_local_mailpit_without_tls(monkeypatch: pytest.MonkeyPatch) -> None:
+    production(monkeypatch)
+    assert Settings().smtp_host == "mail"  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize(
+    "sender", ["no-address", "A <a@b.example>\r\nBcc: x@y.example", "B <b@c.example>\nX: y"]
+)
+def test_alert_from_must_be_one_clean_address(monkeypatch: pytest.MonkeyPatch, sender: str) -> None:
+    monkeypatch.setenv("ALERT_FROM", sender)
+    with pytest.raises(ValidationError, match="ALERT_FROM"):
+        Settings()  # type: ignore[call-arg]

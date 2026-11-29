@@ -1,0 +1,54 @@
+Hello {{ c.organisation }},
+
+{{ c.intro }}
+{% for e in c.entries %}
+
+==================================================================
+{{ loop.index }}. {{ e.heading }}
+   Risk: {{ e.band|capitalize }} ({{ e.score }} out of 100)
+==================================================================
+
+WHAT IS HAPPENING?
+{{ e.what }}
+{% if e.ransomware_note %}
+{{ e.ransomware_note }}
+{% endif %}
+
+DOES IT AFFECT YOU?
+Yes. You told us you use: {{ e.affects|join(", ") }}.
+{{ version_note }}
+
+WHAT SHOULD YOU DO?
+{% for step in e.steps %}
+  {{ loop.index }}. {{ step }}
+{% endfor %}
+
+BY WHEN?
+Please fix this {{ e.deadline }}.
+
+For your IT provider:
+{% for d in e.details %}
+- {{ d.identifier }}, {{ d.title }}
+  {{ d.description }}
+{% if d.vendor_url %}
+  Vendor's instructions: {{ d.vendor_url }}
+{% endif %}
+{% if d.reference_url %}
+  More detail: {{ d.reference_url }}
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% if c.hidden %}
+
+------------------------------------------------------------------
+And {{ c.hidden }} more {{ c.hidden_unit }}. Across all {{ c.total }} issues: {{ c.band_summary }}.
+These will be listed on your ThreatLens NT dashboard.
+{% endif %}
+
+--
+Why you got this email: {{ c.organisation }} is registered with ThreatLens NT.
+If something here is wrong (for example, you no longer use a product), reply and tell us.
+ThreatLens NT is a non-commercial project. This email has no tracking.
+{% for credit in c.credits %}
+{{ credit }}
+{% endfor %}

@@ -5,6 +5,7 @@ is read from `DB_APP_PASSWORD`. Passwords are stored as `SecretStr` so they are 
 if the settings object is ever printed or logged.
 """
 
+from email.utils import parseaddr
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
@@ -14,6 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 PLACEHOLDER_PREFIX = "change-me"
+LOCAL_SMTP_HOSTS = frozenset({"mail", "localhost", "127.0.0.1", "::1"})  # Mailpit / local
 
 
 def _require_https(url: str) -> str:
@@ -84,6 +86,36 @@ class Settings(BaseSettings):
     match_auto_confidence: float = Field(default=0.95, ge=0.5, le=1)
     match_interval_hours: int = Field(default=24, ge=1, le=168)  # refreshes risk scores
 
+    # Email alerts (docs/ALERTS.md). In development every email goes to Mailpit.
+    smtp_host: str = "mail"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    smtp_starttls: bool = False  # required in production unless the host is local
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_timeout_seconds: float = Field(default=10, gt=0, le=120)
+    alert_from: str = "ThreatLens NT <alerts@threatlens.example>"
+    alert_immediate_min_score: int = Field(default=70, ge=0, le=100)
+    alert_max_attempts: int = Field(default=5, ge=1, le=20)
+    alert_digest_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"
+    alert_digest_hour: int = Field(default=8, ge=0, le=23)  # Darwin time
+
+    @field_validator("alert_from")
+    @classmethod
+    def sender_is_one_address(cls, value: str) -> str:
+        """A single "Name <address>" with no line breaks (which would allow header injection)."""
+        _name, address = parseaddr(value)
+        if "\r" in value or "\n" in value or "@" not in address:
+            raise ValueError("ALERT_FROM must be one email address, e.g. Name <a@b.example>")
+        return value
+
+    @model_validator(mode="after")
+    def production_smtp_uses_tls(self) -> Self:
+        """Outside this computer, alerts (which name a business's weak spots) need TLS."""
+        remote = self.smtp_host not in LOCAL_SMTP_HOSTS
+        if self.environment == "production" and remote and not self.smtp_starttls:
+            raise ValueError("SMTP_STARTTLS=true is required in production for a remote host")
+        return self
+
     @model_validator(mode="after")
     def match_thresholds_in_order(self) -> Self:
         """The review band must not be upside down."""
@@ -91,10 +123,10 @@ class Settings(BaseSettings):
             raise ValueError("MATCH_AUTO_CONFIDENCE must be >= MATCH_MIN_CONFIDENCE")
         return self
 
-    @field_validator("threatfox_auth_key", mode="before")
+    @field_validator("threatfox_auth_key", "smtp_username", "smtp_password", mode="before")
     @classmethod
     def empty_key_means_none(cls, value: object) -> object:
-        """Treat `THREATFOX_AUTH_KEY=` (empty) the same as not set."""
+        """Treat an empty value (e.g. `THREATFOX_AUTH_KEY=`) the same as not set."""
         return None if isinstance(value, str) and not value.strip() else value
 
     def threatfox_key_configured(self) -> bool:

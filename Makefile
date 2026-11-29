@@ -1,9 +1,9 @@
 # Shortcuts for common tasks. Run `make help` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match test test-unit test-db-up test-db-down lint format security audit check hooks
+.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest test test-unit test-db-up test-db-down lint format security audit check hooks
 
 help: ## Show this help
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
 
 env: ## Create .env with random passwords (first time only)
 	uv run python scripts/generate_env.py
@@ -45,6 +45,17 @@ import: ## Import an inventory file: make import FILE=data/private/my_business.t
 match: ## Match threats to assets: make match ORG=1 [DRY=1]; without ORG, all (saves)
 	docker compose run --rm worker python -m app.match \
 		$(if $(ORG),--org "$(ORG)",--all) $(if $(DRY),--dry-run)
+
+alerts-preview: ## Show the email due for a business, send nothing: make alerts-preview ORG=1
+	@test -n "$(ORG)" || { echo "Usage: make alerts-preview ORG=1 [KIND=digest]"; exit 2; }
+	docker compose run --rm worker python -m app.alerts preview --org "$(ORG)" \
+		$(if $(KIND),--kind "$(KIND)")
+
+alerts: ## Send due alerts (first summaries, urgent ones, retries) to Mailpit
+	docker compose run --rm worker python -m app.alerts send $(if $(ORG),--org "$(ORG)")
+
+digest: ## Send the weekly digest now (normally Monday 8am Darwin time)
+	docker compose run --rm worker python -m app.alerts digest $(if $(ORG),--org "$(ORG)")
 
 TEST_DATABASE_URL ?= postgresql+psycopg://postgres:threatlens-test@127.0.0.1:55432/threatlens_test
 
