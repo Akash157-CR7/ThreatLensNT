@@ -1,0 +1,19 @@
+<table>
+  <thead><tr><th>Source</th><th>Latest run</th><th>Status</th><th>Items (new / updated)</th><th>Last success</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for f in feeds %}
+    <tr>
+      <td>{{ f.source }}</td>
+      {% if f.latest %}
+      <td>{{ f.latest.started_at|local_time }}</td>
+      <td><span class="status status-{{ f.latest.status }}">{{ f.latest.status }}</span></td>
+      <td>{{ f.latest.items_seen }} ({{ f.latest.items_new }} / {{ f.latest.items_updated }})</td>
+      <td>{{ f.last_success_at|local_time or "never" }}</td>
+      <td class="note">{{ f.latest.error or "" }}</td>
+      {% else %}
+      <td colspan="5" class="muted">Not run yet</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

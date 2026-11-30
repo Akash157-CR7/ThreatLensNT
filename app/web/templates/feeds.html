@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Feeds{% endblock %}
+{% block content %}
+<h1>Feed health</h1>
+{% include "_feed_table.html" %}
+
+<h2>Malware active this week</h2>
+{% if families %}
+<p class="muted">Malware families with the most new indicators in ThreatFox over the last 7 days, with the ATT&amp;CK techniques each is known to use.</p>
+<table>
+  <thead><tr><th>Family</th><th>New indicators</th><th>ATT&amp;CK techniques</th></tr></thead>
+  <tbody>
+  {% for name, count in families %}
+    <tr>
+      <td>{{ name }}</td>
+      <td>{{ count }}</td>
+      <td>
+        {% set sw = techniques.get(name) %}
+        {% if sw %}
+          <a href="{{ sw.url }}" rel="noopener noreferrer">{{ sw.attack_id }} {{ sw.name }}</a>:
+          {% for t in sw.techniques[:8] %}<a href="{{ t.url }}" rel="noopener noreferrer">{{ t.technique_id }}</a> {{ t.technique_name }}{{ "; " if not loop.last }}{% endfor %}
+          {% if sw.techniques|length > 8 %} and {{ sw.techniques|length - 8 }} more{% endif %}
+        {% else %}<span class="muted">not in ATT&amp;CK</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Indicator values (malicious addresses) are never shown as links.</p>
+{% else %}
+<p class="muted">No ThreatFox data from the last 7 days. ThreatFox needs a free Auth-Key in <code>.env</code> (<code>THREATFOX_AUTH_KEY</code>); see docs/DATA_SOURCES.md.</p>
+{% endif %}
+<p class="credit">MITRE ATT&amp;CK®: {{ attack_credit }}</p>
+
+<h2>Recent runs</h2>
+<table>
+  <thead><tr><th>Source</th><th>Started</th><th>Status</th><th>Seen</th><th>New</th><th>Updated</th><th>Invalid</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td>{{ r.source }}</td><td>{{ r.started_at|local_time }}</td>
+      <td><span class="status status-{{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.items_seen }}</td><td>{{ r.items_new }}</td><td>{{ r.items_updated }}</td><td>{{ r.items_invalid }}</td>
+      <td class="note">{{ r.error or "" }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">No runs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

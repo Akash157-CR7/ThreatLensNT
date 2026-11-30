@@ -8,7 +8,15 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-from app.models import AlertKind, AlertStatus, AssetCategory, MatchMethod, MatchStatus
+from app.models import (
+    AlertKind,
+    AlertStatus,
+    AssetCategory,
+    FeedSource,
+    MatchMethod,
+    MatchStatus,
+    Role,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,7 +27,7 @@ def alembic_config() -> Config:
 
 def test_single_head() -> None:
     """Exactly one latest revision, so `alembic upgrade head` is unambiguous."""
-    assert ScriptDirectory.from_config(alembic_config()).get_heads() == ["0005"]
+    assert ScriptDirectory.from_config(alembic_config()).get_heads() == ["0006"]
 
 
 def test_upgrade_generates_sql_offline(capsys: pytest.CaptureFixture[str]) -> None:
@@ -30,12 +38,13 @@ def test_upgrade_generates_sql_offline(capsys: pytest.CaptureFixture[str]) -> No
     for table in (
         "feed_runs", "threats", "iocs",
         "organisations", "assets", "vendor_aliases", "product_aliases", "matches",
-        "alerts", "alert_items",
+        "alerts", "alert_items", "users", "user_sessions", "login_attempts",
+        "attack_software", "attack_software_techniques",
     ):  # fmt: skip
         assert f"CREATE TABLE {table}" in sql
     assert "UNIQUE NULLS NOT DISTINCT (organisation_id, vendor, product, version)" in sql
     assert "UNIQUE (asset_id, threat_id)" in sql
-    assert "SET version_num='0005'" in sql
+    assert "SET version_num='0006'" in sql
 
 
 def test_migration_categories_match_the_model() -> None:
@@ -54,3 +63,9 @@ def test_migration_alert_enums_match_the_model() -> None:
     migration = import_module("migrations.versions.20261130_0005_alerts")
     assert tuple(k.value for k in AlertKind) == migration.KINDS
     assert tuple(s.value for s in AlertStatus) == migration.STATUSES
+
+
+def test_migration_dashboard_enums_match_the_model() -> None:
+    migration = import_module("migrations.versions.20261130_0006_dashboard")
+    assert tuple(r.value for r in Role) == migration.ROLES
+    assert tuple(s.value for s in FeedSource) == migration.SOURCES

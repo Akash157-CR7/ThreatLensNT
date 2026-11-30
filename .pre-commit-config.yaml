@@ -10,8 +10,12 @@ repos:
       - id: check-toml
       - id: check-yaml
       - id: detect-private-key
+      # Third-party files are kept byte-for-byte as published (their checksum is
+      # recorded in docs/DASHBOARD.md), so these two fixers must not touch them.
       - id: end-of-file-fixer
+        exclude: ^app/web/static/vendor/
       - id: trailing-whitespace
+        exclude: ^app/web/static/vendor/
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6

@@ -1,16 +1,16 @@
 # Data sources
 
 All sources are free. Each one was checked against its provider's documentation on
-**2026-11-28**. ThreatLens NT is a **non-commercial** portfolio project. Re-check the
+**2026-11-28** (MITRE ATT&CK on 2026-11-30). ThreatLens NT is a **non-commercial** portfolio project. Re-check the
 terms below before any other kind of use.
 
-| | CISA KEV | ASD's ACSC | abuse.ch ThreatFox |
-|---|---|---|---|
-| What | Vulnerabilities confirmed as exploited in the wild | Australian government alerts and advisories | Indicators of compromise (malicious domains, IPs, URLs) |
-| Stored in | `threats` (`vulnerability`) | `threats` (`alert` / `advisory`) | `iocs` ([ADR 0003](decisions/0003-iocs-separate-table.md)) |
-| Key needed | No | No | **Yes**: free Auth-Key |
-| Licence | CC0 1.0 | CC BY 4.0 | abuse.ch Terms of Use (not an open licence) |
-| Our schedule | Every 6 h | Every 2 h | Every 6 h, last 1 day of IOCs |
+| | CISA KEV | ASD's ACSC | abuse.ch ThreatFox | MITRE ATT&CK |
+|---|---|---|---|---|
+| What | Vulnerabilities confirmed as exploited in the wild | Australian government alerts and advisories | Indicators of compromise (malicious domains, IPs, URLs) | Techniques used by malware families |
+| Stored in | `threats` (`vulnerability`) | `threats` (`alert` / `advisory`) | `iocs` ([ADR 0003](decisions/0003-iocs-separate-table.md)) | `attack_software`, `attack_software_techniques` |
+| Key needed | No | No | **Yes**: free Auth-Key | No |
+| Licence | CC0 1.0 | CC BY 4.0 | abuse.ch Terms of Use (not an open licence) | MITRE ATT&CK terms of use (royalty-free, attribution required) |
+| Our schedule | Every 6 h | Every 2 h | Every 6 h, last 1 day of IOCs | Checked daily, downloaded weekly |
 
 ## CISA Known Exploited Vulnerabilities (KEV)
 
@@ -76,8 +76,28 @@ terms below before any other kind of use.
 - **Safety:** IOC values are live malicious addresses. They are stored as plain text and
   must never be rendered as clickable links.
 
-## Planned (optional, later phases)
+## MITRE ATT&CK
+
+- **Data:** Enterprise ATT&CK as a STIX 2.1 bundle from MITRE's own repository,
+  [mitre-attack/attack-stix-data](https://github.com/mitre-attack/attack-stix-data):
+  `https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json`
+  (always the latest release; **20.1**, published 2026-11-05, was current when checked on 2026-11-30).
+  It is about 55 MB, so it has its own download limit (`attack_max_bytes`, 80 MB).
+- **Key needed:** no.
+- **Our schedule:** checked daily, downloaded only if the stored copy is more than 7 days old.
+- **What we keep:** software (malware and tools) with aliases, and the techniques each one
+  "uses". Revoked and deprecated objects are skipped, as MITRE recommends. Stored in
+  `attack_software` and `attack_software_techniques`.
+- **Licence ([terms of use](https://attack.mitre.org/resources/legal-and-branding/terms-of-use/),
+  checked 2026-11-30):**
+  - Royalty-free, including commercial use.
+  - Any copy must reproduce MITRE's copyright designation and the licence. The Feeds page and
+    this file carry: "© 2026 The MITRE Corporation. This work is reproduced and distributed
+    with the permission of The MITRE Corporation."
+  - ATT&CK® is a registered trademark of The MITRE Corporation.
+- **What it's used for:** ThreatFox malware families are matched to ATT&CK software by exact
+  name or alias. KEV vulnerabilities have no ATT&CK link in this data.
+
+## Planned (optional, later)
 
 - **NVD CVE API 2.0** (free key): CVSS scores and CPE product identifiers.
-- **MITRE ATT&CK Enterprise** (STIX from MITRE's GitHub): technique context for malware
-  families. Check MITRE's terms of use before adding it.

@@ -1,6 +1,6 @@
 # Shortcuts for common tasks. Run `make help` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest test test-unit test-db-up test-db-down lint format security audit check hooks
+.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest user test test-unit test-db-up test-db-down lint format security audit check hooks
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -56,6 +56,11 @@ alerts: ## Send due alerts (first summaries, urgent ones, retries) to Mailpit
 
 digest: ## Send the weekly digest now (normally Monday 8am Darwin time)
 	docker compose run --rm worker python -m app.alerts digest $(if $(ORG),--org "$(ORG)")
+
+user: ## Add a dashboard user (asks for a password): make user EMAIL=you@example.com [ROLE=viewer]
+	@test -n "$(EMAIL)" || { echo "Usage: make user EMAIL=you@example.com [ROLE=viewer]"; exit 2; }
+	docker compose run --rm app python -m app.users create --email "$(EMAIL)" \
+		$(if $(ROLE),--role "$(ROLE)")
 
 TEST_DATABASE_URL ?= postgresql+psycopg://postgres:threatlens-test@127.0.0.1:55432/threatlens_test
 

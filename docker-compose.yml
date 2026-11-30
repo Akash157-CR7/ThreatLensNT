@@ -18,6 +18,12 @@ x-app-env: &app-env
   DB_APP_USER: ${DB_APP_USER:-threatlens_app}
   DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env (run make env)}
 
+# Matching settings: the worker matches on a schedule, and the web app re-matches a
+# business straight after its assets are edited.
+x-match-env: &match-env
+  MATCH_MIN_CONFIDENCE: ${MATCH_MIN_CONFIDENCE:-0.85}
+  MATCH_AUTO_CONFIDENCE: ${MATCH_AUTO_CONFIDENCE:-0.95}
+
 # Hardening for containers built from our own image.
 x-hardening: &hardening
   read_only: true            # container filesystem is read-only
@@ -68,7 +74,14 @@ services:
     build: *app-build
     image: threatlens-nt:dev
     restart: unless-stopped
-    environment: *app-env
+    environment:
+      <<: [*app-env, *match-env]
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+      SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-8}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-5}
+      LOGIN_MAX_FAILURES_PER_IP: ${LOGIN_MAX_FAILURES_PER_IP:-20}
+      LOGIN_WINDOW_MINUTES: ${LOGIN_WINDOW_MINUTES:-15}
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"   # this computer only, not your network
     depends_on:
@@ -88,7 +101,7 @@ services:
     command: ["python", "-m", "app.worker"]
     restart: unless-stopped
     environment:
-      <<: *app-env
+      <<: [*app-env, *match-env]
       WORKER_HEARTBEAT_MINUTES: ${WORKER_HEARTBEAT_MINUTES:-5}
       COLLECT_ON_STARTUP: ${COLLECT_ON_STARTUP:-true}
       KEV_INTERVAL_HOURS: ${KEV_INTERVAL_HOURS:-6}
@@ -97,6 +110,18 @@ services:
       THREATFOX_DAYS: ${THREATFOX_DAYS:-1}
       # Only the worker talks to ThreatFox, so only the worker gets the key.
       THREATFOX_AUTH_KEY: ${THREATFOX_AUTH_KEY:-}
+      MATCH_INTERVAL_HOURS: ${MATCH_INTERVAL_HOURS:-24}
+      ATTACK_INTERVAL_HOURS: ${ATTACK_INTERVAL_HOURS:-168}
+      # Only the worker sends email, so only the worker gets the SMTP login.
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      ALERT_FROM: ${ALERT_FROM:-ThreatLens NT <alerts@threatlens.example>}
+      ALERT_IMMEDIATE_MIN_SCORE: ${ALERT_IMMEDIATE_MIN_SCORE:-70}
+      ALERT_DIGEST_DAY: ${ALERT_DIGEST_DAY:-mon}
+      ALERT_DIGEST_HOUR: ${ALERT_DIGEST_HOUR:-8}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -1,0 +1,190 @@
+{
+ "type": "bundle",
+ "id": "bundle--synthetic",
+ "objects": [
+  {
+   "type": "malware",
+   "id": "malware--cs",
+   "name": "Cobalt Strike",
+   "x_mitre_aliases": [
+    "Cobalt Strike",
+    "Beacon"
+   ],
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "S0154",
+     "url": "https://attack.mitre.org/software/S0154"
+    }
+   ]
+  },
+  {
+   "type": "tool",
+   "id": "tool--mimi",
+   "name": "Mimikatz",
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "S0002",
+     "url": "https://attack.mitre.org/software/S0002"
+    }
+   ]
+  },
+  {
+   "type": "malware",
+   "id": "malware--old",
+   "name": "Old Thing",
+   "revoked": true,
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "S9001",
+     "url": "https://attack.mitre.org/software/S9001"
+    }
+   ]
+  },
+  {
+   "type": "malware",
+   "id": "malware--dep",
+   "name": "Deprecated Thing",
+   "x_mitre_deprecated": true,
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "S9002",
+     "url": "https://attack.mitre.org/software/S9002"
+    }
+   ]
+  },
+  {
+   "type": "malware",
+   "id": "malware--noref",
+   "name": "No ATT&CK Id",
+   "external_references": [
+    {
+     "source_name": "other",
+     "external_id": "X1"
+    }
+   ]
+  },
+  {
+   "type": "malware",
+   "id": "malware--badurl",
+   "name": "Bad Url",
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "S9003",
+     "url": "javascript:alert(1)"
+    }
+   ]
+  },
+  {
+   "type": "attack-pattern",
+   "id": "attack-pattern--ps",
+   "name": "PowerShell",
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "T1059.001",
+     "url": "https://attack.mitre.org/techniques/T1059/001"
+    }
+   ]
+  },
+  {
+   "type": "attack-pattern",
+   "id": "attack-pattern--web",
+   "name": "Web Protocols",
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "T1071.001",
+     "url": "https://attack.mitre.org/techniques/T1071/001"
+    }
+   ]
+  },
+  {
+   "type": "attack-pattern",
+   "id": "attack-pattern--dump",
+   "name": "OS Credential Dumping",
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "T1003",
+     "url": "https://attack.mitre.org/techniques/T1003"
+    }
+   ]
+  },
+  {
+   "type": "attack-pattern",
+   "id": "attack-pattern--gone",
+   "name": "Revoked Technique",
+   "revoked": true,
+   "external_references": [
+    {
+     "source_name": "mitre-attack",
+     "external_id": "T9999",
+     "url": "https://attack.mitre.org/techniques/T9999"
+    }
+   ]
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--1",
+   "relationship_type": "uses",
+   "source_ref": "malware--cs",
+   "target_ref": "attack-pattern--web"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--2",
+   "relationship_type": "uses",
+   "source_ref": "malware--cs",
+   "target_ref": "attack-pattern--ps"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--3",
+   "relationship_type": "uses",
+   "source_ref": "malware--cs",
+   "target_ref": "attack-pattern--ps"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--4",
+   "relationship_type": "uses",
+   "source_ref": "malware--cs",
+   "target_ref": "attack-pattern--gone"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--5",
+   "relationship_type": "mitigates",
+   "source_ref": "malware--cs",
+   "target_ref": "attack-pattern--dump"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--6",
+   "relationship_type": "uses",
+   "source_ref": "tool--mimi",
+   "target_ref": "attack-pattern--dump"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--7",
+   "relationship_type": "uses",
+   "source_ref": "malware--old",
+   "target_ref": "attack-pattern--dump"
+  },
+  {
+   "type": "relationship",
+   "id": "relationship--8",
+   "relationship_type": "uses",
+   "source_ref": "malware--cs",
+   "target_ref": "attack-pattern--dump",
+   "revoked": true
+  },
+  "not an object"
+ ]
+}

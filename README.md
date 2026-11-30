@@ -3,9 +3,10 @@
 Plain-English cyber threat alerts for Northern Territory small businesses and community
 organisations that have no IT security staff.
 
-> **Status:** Phase 5 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox),
-> the organisation/asset inventory with product aliases, threat matching with a risk
-> score, and plain-English email alerts are working. The dashboard comes in Phase 6.
+> **Status:** Phase 6 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox,
+> MITRE ATT&CK), the organisation/asset inventory with product aliases, threat matching
+> with a risk score, plain-English email alerts and the signed-in dashboard are working.
+> Security hardening and final docs come in Phases 7-8.
 > The full README (architecture, screenshots, demo) comes in Phase 8.
 
 ## Quick start
@@ -22,7 +23,10 @@ make inventory  # list them
 make match ORG=1 DRY=1  # which threats affect business 1, ranked by risk (saves nothing)
 make alerts-preview ORG=1  # the plain-English email business 1 would get (sends nothing)
 make alerts  # send it; read it in Mailpit at http://127.0.0.1:8025
+make user EMAIL=you@example.com  # create a dashboard admin (asks for a password)
 ```
+
+Then sign in to the dashboard at <http://127.0.0.1:8000>.
 
 The worker collects each feed on its own schedule. To include ThreatFox, add a free
 Auth-Key from <https://auth.abuse.ch/> to `.env` as `THREATFOX_AUTH_KEY` (see
@@ -30,6 +34,7 @@ Auth-Key from <https://auth.abuse.ch/> to `.env` as `THREATFOX_AUTH_KEY` (see
 
 | What | Where |
 |---|---|
+| Dashboard (sign in) | <http://127.0.0.1:8000> |
 | Health check | <http://127.0.0.1:8000/health> |
 | Readiness (includes database) | <http://127.0.0.1:8000/health/ready> |
 | API docs (development only) | <http://127.0.0.1:8000/docs> |
@@ -70,6 +75,13 @@ summary of everything already known; after that, urgent matches (score 70+) are 
 straight away and the rest in a weekly digest. An outbox and a database constraint make
 sure no match is ever emailed twice. See [docs/ALERTS.md](docs/ALERTS.md).
 
+## Dashboard
+
+Overview, organisations and their assets (add/edit inline), matches (filter, confirm or
+dismiss), alert history and feed health, with ATT&CK techniques for this week's most active
+malware. Sign-in uses argon2id, server-side sessions, CSRF tokens, rate limiting and a strict
+Content Security Policy. See [docs/DASHBOARD.md](docs/DASHBOARD.md).
+
 ## Data sources
 
 | Source | Licence | Key |
@@ -77,6 +89,7 @@ sure no match is ever emailed twice. See [docs/ALERTS.md](docs/ALERTS.md).
 | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | CC0 1.0 | none |
 | [ASD's ACSC](https://www.cyber.gov.au/) alerts and advisories | CC BY 4.0, © Commonwealth of Australia | none |
 | [abuse.ch ThreatFox](https://threatfox.abuse.ch/) | abuse.ch Terms of Use, non-commercial use only | free Auth-Key |
+| [MITRE ATT&CK](https://attack.mitre.org/) | MITRE terms of use, attribution required | none |
 
 Details, attribution and terms: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 

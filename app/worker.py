@@ -21,6 +21,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from app.alerting.mailer import SmtpMailer
 from app.alerting.store import run_alerts
+from app.attack.sync import sync_attack, sync_is_due
 from app.clock import LOCAL_TZ
 from app.collectors import COLLECTORS, run_collector
 from app.collectors.http import build_client
@@ -94,6 +95,16 @@ def collector_interval_hours(settings: Settings) -> dict[str, int]:
     }
 
 
+def attack_job() -> None:
+    """Scheduled job: refresh MITRE ATT&CK if the stored copy is older than the interval."""
+    settings = get_settings()
+    if not sync_is_due(get_session_factory(), settings):
+        logger.info("MITRE ATT&CK is up to date; not downloading")
+        return
+    with build_client(settings) as client:
+        sync_attack(settings, client, get_session_factory())
+
+
 def heartbeat() -> None:
     """Log that the worker is alive and whether it can reach the database."""
     db_state = "ok" if check_database(get_engine()) else "unavailable"
@@ -147,6 +158,22 @@ def build_scheduler(settings: Settings) -> BlockingScheduler:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3600,
+        replace_existing=True,
+    )
+
+    first_attack: dict[str, datetime] = {}
+    if settings.collect_on_startup:
+        delay = STARTUP_STAGGER_SECONDS * (len(collector_interval_hours(settings)) + 2)
+        first_attack["next_run_time"] = now + timedelta(seconds=delay)
+    scheduler.add_job(
+        attack_job,
+        # Checked daily; it only downloads when the copy is older than ATTACK_INTERVAL_HOURS.
+        IntervalTrigger(hours=24, jitter=JITTER_SECONDS, timezone=TIMEZONE),
+        id="attack",
+        **first_attack,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=6 * 3600,
         replace_existing=True,
     )
 

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Alert {{ alert.id }}{% endblock %}
+{% block content %}
+<p><a href="/alerts">← Alert history</a></p>
+<h1>{{ alert.subject }}</h1>
+<p class="muted">To {{ alert.recipient }} · {{ alert.kind }} · {{ alert.status }} · created {{ alert.created_at|local_time }}{% if alert.sent_at %} · sent {{ alert.sent_at|local_time }}{% endif %}</p>
+<pre class="email">{{ alert.body_text }}</pre>
+{% endblock %}

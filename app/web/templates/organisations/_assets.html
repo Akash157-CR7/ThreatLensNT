@@ -1,0 +1,56 @@
+{# The assets section. HTMX replaces this whole block after any add, edit or delete. #}
+<section id="assets" class="card">
+  <h2>Software and devices ({{ assets|length }})</h2>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% include "_errors.html" %}
+  <table>
+    <thead><tr><th>Vendor</th><th>Product</th><th>Version</th><th>Category</th><th>Notes</th><th>Matches</th>{% if signed.user.is_admin %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for a in assets %}
+      {% if editing == a.id %}
+      <tr class="editing">
+        <td colspan="{{ 7 if signed.user.is_admin else 6 }}">
+          <form class="inline" method="post" action="/organisations/{{ org.id }}/assets/{{ a.id }}"
+                hx-post="/organisations/{{ org.id }}/assets/{{ a.id }}" hx-target="#assets" hx-swap="outerHTML">
+            {% set v = values if values else {"vendor": a.vendor, "product": a.product, "version": a.version, "category": a.category, "notes": a.notes} %}
+            {% include "organisations/_asset_fields.html" %}
+            <button type="submit">Save</button>
+            <a href="/organisations/{{ org.id }}" hx-get="/organisations/{{ org.id }}" hx-select="#assets" hx-target="#assets" hx-swap="outerHTML">Cancel</a>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td>{{ a.vendor }}</td><td>{{ a.product }}</td><td>{{ a.version or "" }}</td><td>{{ a.category or "" }}</td>
+        <td class="note">{{ a.notes or "" }}</td>
+        <td><a href="/matches?org={{ org.id }}">{{ match_counts.get(a.id, 0) }}</a></td>
+        {% if signed.user.is_admin %}
+        <td class="actions">
+          <a href="/organisations/{{ org.id }}/assets/{{ a.id }}/edit" hx-get="/organisations/{{ org.id }}/assets/{{ a.id }}/edit" hx-target="#assets" hx-swap="outerHTML">Edit</a>
+          <form class="inline" method="post" action="/organisations/{{ org.id }}/assets/{{ a.id }}/delete"
+                hx-post="/organisations/{{ org.id }}/assets/{{ a.id }}/delete" hx-target="#assets" hx-swap="outerHTML"
+                hx-confirm="Remove {{ a.vendor }} {{ a.product }}? Its matches will be removed too.">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
+            <button type="submit" class="link danger">Remove</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% endif %}
+    {% else %}
+      <tr><td colspan="7" class="muted">No assets yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if signed.user.is_admin and editing is none %}
+  <h3>Add software or a device</h3>
+  <form class="inline add" method="post" action="/organisations/{{ org.id }}/assets"
+        hx-post="/organisations/{{ org.id }}/assets" hx-target="#assets" hx-swap="outerHTML">
+    {% set v = values %}
+    {% include "organisations/_asset_fields.html" %}
+    <button type="submit">Add</button>
+  </form>
+  <p class="muted">Write names the way you know them (e.g. "M365", "FortiGate"); aliases map them to the names threat feeds use.</p>
+  {% endif %}
+</section>

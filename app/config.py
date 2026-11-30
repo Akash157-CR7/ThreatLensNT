@@ -99,6 +99,35 @@ class Settings(BaseSettings):
     alert_digest_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"
     alert_digest_hour: int = Field(default=8, ge=0, le=23)  # Darwin time
 
+    # Dashboard sign-in (docs/DASHBOARD.md).
+    session_idle_minutes: int = Field(default=30, ge=5, le=1440)
+    session_max_hours: int = Field(default=8, ge=1, le=168)
+    cookie_secure: bool | None = None  # unset: Secure cookies in production only
+    login_max_failures: int = Field(default=5, ge=1, le=100)  # per email address
+    login_max_failures_per_ip: int = Field(default=20, ge=1, le=1000)
+    login_window_minutes: int = Field(default=15, ge=1, le=1440)
+
+    # MITRE ATT&CK Enterprise (free, attribution required; docs/DATA_SOURCES.md).
+    attack_url: HttpsUrl = (
+        "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/"
+        "enterprise-attack/enterprise-attack.json"
+    )
+    attack_interval_hours: int = Field(default=168, ge=24, le=720)
+    attack_max_bytes: int = Field(default=80_000_000, ge=1_000_000, le=300_000_000)
+
+    def secure_cookies(self) -> bool:
+        """Whether cookies get the Secure flag (and the __Host- name prefix)."""
+        if self.cookie_secure is None:
+            return self.environment == "production"
+        return self.cookie_secure
+
+    @model_validator(mode="after")
+    def production_cookies_are_secure(self) -> Self:
+        """A session cookie sent over plain http could be stolen on the network."""
+        if self.environment == "production" and self.cookie_secure is False:
+            raise ValueError("COOKIE_SECURE=false is not allowed in production")
+        return self
+
     @field_validator("alert_from")
     @classmethod
     def sender_is_one_address(cls, value: str) -> str:
@@ -123,7 +152,9 @@ class Settings(BaseSettings):
             raise ValueError("MATCH_AUTO_CONFIDENCE must be >= MATCH_MIN_CONFIDENCE")
         return self
 
-    @field_validator("threatfox_auth_key", "smtp_username", "smtp_password", mode="before")
+    @field_validator(
+        "threatfox_auth_key", "smtp_username", "smtp_password", "cookie_secure", mode="before"
+    )
     @classmethod
     def empty_key_means_none(cls, value: object) -> object:
         """Treat an empty value (e.g. `THREATFOX_AUTH_KEY=`) the same as not set."""

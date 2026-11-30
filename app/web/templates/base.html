@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# htmx must not inject inline styles or run inline scripts: our CSP forbids both. #}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false}'>
+  <title>{% block title %}ThreatLens NT{% endblock %} · ThreatLens NT</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
+</head>
+{# Every HTMX request carries the CSRF token in a header (an attribute, not inline script). #}
+<body{% if signed %} hx-headers='{"{{ csrf_header }}": "{{ signed.csrf_token }}"}'{% endif %}>
+  <header class="topbar">
+    <a class="brand" href="/">ThreatLens NT</a>
+    {% if signed %}
+    <nav aria-label="Main">
+      {% set here = request.url.path %}
+      <a href="/" {% if here == "/" %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/organisations" {% if here.startswith("/organisations") %}aria-current="page"{% endif %}>Organisations</a>
+      <a href="/matches" {% if here.startswith("/matches") %}aria-current="page"{% endif %}>Matches</a>
+      <a href="/alerts" {% if here.startswith("/alerts") %}aria-current="page"{% endif %}>Alerts</a>
+      <a href="/feeds" {% if here.startswith("/feeds") %}aria-current="page"{% endif %}>Feeds</a>
+    </nav>
+    <form class="signout" method="post" action="/logout">
+      <input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
+      <span class="who">{{ signed.user.email }} ({{ signed.user.role }})</span>
+      <button type="submit" class="link">Sign out</button>
+    </form>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    ThreatLens NT is a non-commercial portfolio project. Threat data: CISA KEV (CC0),
+    ASD's ACSC (CC BY 4.0), abuse.ch ThreatFox, MITRE ATT&amp;CK®.
+  </footer>
+</body>
+</html>

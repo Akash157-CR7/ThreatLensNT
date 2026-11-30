@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }}{% endblock %}
+{% block content %}
+<p><a href="/organisations">← Organisations</a></p>
+<h1>{{ org.name }}{% if org.is_demo %} <span class="tag">fictional demo business</span>{% endif %}</h1>
+<p>{{ org.sector }} · {{ org.town }} · alerts to {{ org.contact_email }}
+  {% if signed.user.is_admin %} · <a href="/organisations/{{ org.id }}/edit">Edit details</a>{% endif %}</p>
+<p><a href="/matches?org={{ org.id }}">See this organisation's matches</a> · <a href="/alerts?org={{ org.id }}">alerts</a></p>
+{% include "organisations/_assets.html" %}
+{% endblock %}

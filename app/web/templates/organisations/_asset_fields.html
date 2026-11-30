@@ -1,0 +1,11 @@
+<input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
+<label>Vendor <input name="vendor" required maxlength="255" value="{{ v.get('vendor') or '' }}"></label>
+<label>Product <input name="product" required maxlength="255" value="{{ v.get('product') or '' }}"></label>
+<label>Version <input name="version" maxlength="100" value="{{ v.get('version') or '' }}"></label>
+<label>Category
+  <select name="category">
+    <option value="">—</option>
+    {% for c in categories %}<option value="{{ c }}" {% if v.get('category') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+</label>
+<label>Notes <input name="notes" maxlength="2000" value="{{ v.get('notes') or '' }}"></label>

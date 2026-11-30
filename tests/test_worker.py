@@ -183,6 +183,12 @@ def test_alert_job_never_crashes_the_worker(
     assert "Alerting failed" in caplog.text
 
 
+def test_attack_job_is_checked_daily_after_start_up(settings: Settings) -> None:
+    jobs = {job.id: job for job in worker.build_scheduler(settings).get_jobs()}
+    assert jobs["attack"].trigger.interval == timedelta(hours=24)
+    assert jobs["attack"].next_run_time > jobs["match"].next_run_time
+
+
 def test_digest_runs_weekly_in_darwin_time(settings: Settings) -> None:
     job = worker.build_scheduler(settings).get_job("digest")
     assert job.args == (AlertKind.DIGEST,)

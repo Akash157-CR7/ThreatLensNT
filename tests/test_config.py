@@ -158,3 +158,23 @@ def test_alert_from_must_be_one_clean_address(monkeypatch: pytest.MonkeyPatch, s
     monkeypatch.setenv("ALERT_FROM", sender)
     with pytest.raises(ValidationError, match="ALERT_FROM"):
         Settings()  # type: ignore[call-arg]
+
+
+def test_cookies_are_secure_only_in_production_by_default(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    assert settings.secure_cookies() is False
+    production(monkeypatch)
+    assert Settings().secure_cookies() is True  # type: ignore[call-arg]
+
+
+def test_production_refuses_insecure_cookies(monkeypatch: pytest.MonkeyPatch) -> None:
+    production(monkeypatch)
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    with pytest.raises(ValidationError, match="COOKIE_SECURE"):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_empty_cookie_secure_means_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COOKIE_SECURE", "")
+    assert Settings().cookie_secure is None  # type: ignore[call-arg]

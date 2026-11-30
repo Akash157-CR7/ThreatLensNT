@@ -15,6 +15,7 @@ class FeedSource(StrEnum):
     CISA_KEV = "cisa_kev"
     THREATFOX = "threatfox"
     ASD_ACSC = "asd_acsc"
+    MITRE_ATTACK = "mitre_attack"  # technique context, not threats (app/attack/)
 
 
 class RunStatus(StrEnum):

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Organisations{% endblock %}
+{% block content %}
+<h1>Organisations</h1>
+{% if signed.user.is_admin %}<p><a class="button" href="/organisations/new">Add an organisation</a></p>{% endif %}
+<table>
+  <thead><tr><th>Name</th><th>Town</th><th>Sector</th><th>Assets</th><th>Matches</th><th>Need review</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="/organisations/{{ r.organisation.id }}">{{ r.organisation.name }}</a>{% if r.organisation.is_demo %} <span class="tag">demo</span>{% endif %}</td>
+      <td>{{ r.organisation.town }}</td><td>{{ r.organisation.sector }}</td>
+      <td>{{ r.assets }}</td>
+      <td><a href="/matches?org={{ r.organisation.id }}">{{ r.matches }}</a></td>
+      <td>{% if r.needs_review %}<a href="/matches?org={{ r.organisation.id }}&amp;status=needs_review">{{ r.needs_review }}</a>{% else %}0{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No organisations yet. Load the demo ones with <code>make seed</code>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

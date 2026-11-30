@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit " ~ org.name if org else "Add an organisation" }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ "Edit " ~ org.name if org else "Add an organisation" }}</h1>
+  {% include "_errors.html" %}
+  <form method="post" action="{{ '/organisations/%d' % org.id if org else '/organisations' }}">
+    <input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
+    <label>Name <input name="name" required maxlength="200" value="{{ values.get('name', '') }}"></label>
+    <label>Sector <input name="sector" required maxlength="100" value="{{ values.get('sector', '') }}"></label>
+    <label>Town <input name="town" required maxlength="100" value="{{ values.get('town', '') }}"></label>
+    <label>Contact email (alerts go here) <input type="email" name="contact_email" required maxlength="320" value="{{ values.get('contact_email', '') }}"></label>
+    <button type="submit">Save</button>
+    <a href="{{ '/organisations/%d' % org.id if org else '/organisations' }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

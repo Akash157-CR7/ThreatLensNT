@@ -13,19 +13,23 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.config import Settings
 from app.inventory import ALIAS_FILE, DEMO_FILE
 from app.inventory.schemas import AliasFile, InventoryFile, read_toml
 from app.inventory.store import import_inventory, replace_aliases
-from app.models import Threat
+from app.models import Role, Threat
+from tests.db.web import VIEWER, add_user, client_for, sign_in
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLES = (
     "feed_runs", "threats", "iocs",
     "organisations", "assets", "vendor_aliases", "product_aliases", "matches",
-    "alerts", "alert_items",
+    "alerts", "alert_items", "users", "user_sessions", "login_attempts",
+    "attack_software", "attack_software_techniques",
 )  # fmt: skip
 
 
@@ -101,3 +105,23 @@ def matching_db(session_factory: sessionmaker[Session]) -> sessionmaker[Session]
                    description="Advice on backups for small business.")  # fmt: skip
         session.commit()
     return session_factory
+
+
+@pytest.fixture
+def web(matching_db: sessionmaker[Session], settings: Settings) -> TestClient:
+    """A client on the test database (demo businesses + four threats), not signed in."""
+    return client_for(matching_db, settings)
+
+
+@pytest.fixture
+def admin(web: TestClient, matching_db: sessionmaker[Session]) -> TestClient:
+    add_user(matching_db)
+    assert sign_in(web).status_code == 303
+    return web
+
+
+@pytest.fixture
+def viewer(web: TestClient, matching_db: sessionmaker[Session]) -> TestClient:
+    add_user(matching_db, VIEWER, Role.VIEWER)
+    assert sign_in(web, VIEWER).status_code == 303
+    return web
