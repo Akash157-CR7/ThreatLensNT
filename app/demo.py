@@ -87,13 +87,19 @@ def collect_if_stale(factory: sessionmaker[Session], settings: Settings) -> str:
     return "Feeds: " + ", ".join(f"{s.source} {s.status.value}" for s in summaries) + "."
 
 
-def ensure_demo_user(db: Session, password: str) -> bool:
-    """Create the demo admin if missing. Returns True if it was created."""
-    if find_user(db, DEMO_EMAIL) is not None:
-        return False
-    create_user(db, DEMO_EMAIL, password, Role.ADMIN)
+def demo_login_exists(factory: sessionmaker[Session]) -> bool:
+    with factory() as db:
+        return find_user(db, DEMO_EMAIL) is not None
+
+
+def store_demo_login(factory: sessionmaker[Session]) -> None:
+    """Create the demo admin with the password from standard input.
+
+    Returns nothing on purpose: no value derived from the password is ever printed.
+    """
+    with factory() as db, db.begin():
+        create_user(db, DEMO_EMAIL, read_password(), Role.ADMIN)
     security_event("user_created", user=DEMO_EMAIL, by="make demo")
-    return True
 
 
 @dataclass(frozen=True)
@@ -149,8 +155,8 @@ def describe_tip(tip: Tip | None) -> str:
 # ------------------------------------------------------------------ commands
 
 
-def setup(factory: sessionmaker[Session], settings: Settings, password: str) -> list[str]:
-    """Everything `make demo` needs, safe to run again."""
+def setup(factory: sessionmaker[Session], settings: Settings) -> list[str]:
+    """Demo data, feeds, matches and first emails. Safe to run again."""
     lines = [f"Demo businesses: {load_demo_data(factory)} created (3 fictional NT businesses)."]
     lines.append(collect_if_stale(factory, settings))
     summaries = match_all(factory, settings)
@@ -158,9 +164,6 @@ def setup(factory: sessionmaker[Session], settings: Settings, password: str) -> 
                  f"{sum(s.needs_review for s in summaries)} need review.")  # fmt: skip
     runs = run_alerts(factory, settings, SmtpMailer(settings))
     lines.append(f"Emails sent to Mailpit: {sum(r.sent for r in runs)}.")
-    with factory() as db, db.begin():
-        created = ensure_demo_user(db, password)
-    lines.append(f"Demo login {DEMO_EMAIL}: {'created' if created else 'already exists'}.")
     return lines
 
 
@@ -191,14 +194,14 @@ def reset(factory: sessionmaker[Session], settings: Settings) -> list[str]:
     ]
 
 
-def set_demo_password(factory: sessionmaker[Session], password: str) -> str:
+def set_demo_password(factory: sessionmaker[Session]) -> None:
+    """Give the demo login the password from standard input (ends its sessions)."""
     with factory() as db, db.begin():
         user = find_user(db, DEMO_EMAIL)
         if user is None:
             raise UserError("there is no demo login yet; run make demo")
-        set_password(db, user, password)
+        set_password(db, user, read_password())
     security_event("password_changed", user=DEMO_EMAIL, by="make demo-password")
-    return f"New password set for {DEMO_EMAIL}."
 
 
 def read_password() -> str:
@@ -221,7 +224,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     factory = get_session_factory()
     try:
         if args.command == "setup":
-            lines = setup(factory, settings, read_password())
+            existed = demo_login_exists(factory)
+            if not existed:
+                store_demo_login(factory)  # first, so a missing password fails fast
+            lines = setup(factory, settings)
+            lines.append(f"Demo login {DEMO_EMAIL}: {'already exists' if existed else 'created'}.")
             with factory() as db:
                 lines += ["", describe_tip(demo_tip(db))]
         elif args.command == "reset":
@@ -230,7 +237,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             with factory() as db:
                 lines = [describe_tip(demo_tip(db))]
         else:
-            lines = [set_demo_password(factory, read_password())]
+            set_demo_password(factory)
+            lines = [f"New password set for {DEMO_EMAIL}."]
     except ValueError as exc:  # includes UserError (a weak password, no demo login)
         print(f"Refused: {exc}", file=sys.stderr)
         return 1

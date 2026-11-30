@@ -16,11 +16,11 @@ SPEC.loader.exec_module(helper)
 
 def test_password_file_is_private_and_kept(tmp_path: Path) -> None:
     target = tmp_path / "private" / "demo-login.txt"
-    assert "Created" in helper.write_password(target, replace=False)
+    assert helper.write_password(target, replace=False) is True
     first = target.read_text()
     assert len(first.strip()) >= 24
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
-    assert "keeping it" in helper.write_password(target, replace=False)
+    assert helper.write_password(target, replace=False) is False
     assert target.read_text() == first
     helper.write_password(target, replace=True)
     assert target.read_text() != first

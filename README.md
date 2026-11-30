@@ -80,7 +80,7 @@ It prints:
 ```
 Dashboard:  http://127.0.0.1:8000   (Mailpit inbox: http://127.0.0.1:8025)
 Sign in as: demo@threatlens.example
-Password:   …   (saved in data/private/demo-login.txt, git-ignored)
+Password:   in data/private/demo-login.txt (git-ignored, readable only by you).
 ```
 
 Other useful commands:

@@ -9,7 +9,7 @@ the three **fictional** demo businesses and real public threat data.
 1. Start everything and get a clean demo:
 
    ```bash
-   make demo         # first time; prints the sign-in details
+   make demo         # first time; says where the demo password is
    make demo-reset   # before each take: fresh matches and emails, empty Mailpit inbox
    make demo-tip     # note the vendor and product it prints for the live step
    ```

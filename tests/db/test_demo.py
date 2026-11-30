@@ -65,20 +65,28 @@ def test_setup_is_complete_and_safe_to_repeat(
     with session_factory() as db:
         add_threat(db, "CVE-2026-0001", "Microsoft", "Office", ransomware=True)
         db.commit()
-    lines = demo.setup(session_factory, settings, PASSWORD)
-    assert lines[0] == "Demo businesses: 3 created (3 fictional NT businesses)."
-    assert "not downloading again" in lines[1]
-    assert lines[2] == "Matching: 3 matches, 0 need review."
-    assert lines[3] == "Emails sent to Mailpit: 3."
-    assert lines[4] == f"Demo login {demo.DEMO_EMAIL}: created."
+    lines = demo.setup(session_factory, settings)
+    assert lines == [
+        "Demo businesses: 3 created (3 fictional NT businesses).",
+        f"Feeds: collected in the last {demo.FRESH_HOURS} hours, not downloading again.",
+        "Matching: 3 matches, 0 need review.",
+        "Emails sent to Mailpit: 3.",
+    ]
+    again = demo.setup(session_factory, settings)
+    assert again[0].startswith("Demo businesses: 0 created")
+    assert again[3] == "Emails sent to Mailpit: 0."  # nothing new to say
+
+
+def test_demo_login_is_created_once(
+    session_factory: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert not demo.demo_login_exists(session_factory)
+    monkeypatch.setattr("sys.stdin", io.StringIO(PASSWORD + "\n"))
+    demo.store_demo_login(session_factory)
+    assert demo.demo_login_exists(session_factory)
     with session_factory() as db:
         user = find_user(db, demo.DEMO_EMAIL)
         assert user is not None and user.is_admin
-
-    again = demo.setup(session_factory, settings, "a-different-password-99")
-    assert again[0].startswith("Demo businesses: 0 created")
-    assert again[3] == "Emails sent to Mailpit: 0."  # nothing new to say
-    assert again[4].endswith("already exists.")  # the password is not changed
 
 
 def test_reset_starts_the_demo_again_and_keeps_real_data(
@@ -90,7 +98,7 @@ def test_reset_starts_the_demo_again_and_keeps_real_data(
         db.add(Organisation(name="Real Biz", sector="Retail", town="Darwin",
                             contact_email="it@realbiz.example"))  # fmt: skip
         db.commit()
-    demo.setup(session_factory, settings, PASSWORD)
+    demo.setup(session_factory, settings)
     with session_factory() as db:
         for match in db.scalars(select(Match)):
             match.status = "dismissed"
@@ -149,14 +157,17 @@ def test_no_tip(session_factory: sessionmaker[Session]) -> None:
     assert "No new KEV product" in demo.describe_tip(None)
 
 
-def test_demo_password(session_factory: sessionmaker[Session], settings: Settings) -> None:
+def test_demo_password(
+    session_factory: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
     with pytest.raises(UserError, match="no demo login"):
-        demo.set_demo_password(session_factory, PASSWORD)
-    fresh_kev_run(session_factory)
-    demo.setup(session_factory, settings, PASSWORD)
+        demo.set_demo_password(session_factory)
+    monkeypatch.setattr("sys.stdin", io.StringIO(PASSWORD + "\n"))
+    demo.store_demo_login(session_factory)
     with session_factory() as db:
         before = find_user(db, demo.DEMO_EMAIL).password_hash  # type: ignore[union-attr]
-    assert "New password set" in demo.set_demo_password(session_factory, "another-long-pass-42")
+    monkeypatch.setattr("sys.stdin", io.StringIO("another-long-pass-42\n"))
+    demo.set_demo_password(session_factory)
     with session_factory() as db:
         assert find_user(db, demo.DEMO_EMAIL).password_hash != before  # type: ignore[union-attr]
 
@@ -180,6 +191,8 @@ def test_main_setup_and_tip(
     code, out, _ = run(capsys, monkeypatch, "setup", stdin=PASSWORD + "\n")
     assert code == 0 and "Demo login demo@threatlens.example: created." in out
     assert PASSWORD not in out  # the password is never printed by the container
+    code, out, _ = run(capsys, monkeypatch, "setup", stdin="")  # no password needed now
+    assert code == 0 and "Demo login demo@threatlens.example: already exists." in out
     assert "No new KEV product" in run(capsys, monkeypatch, "tip")[1]
     code, out, _ = run(capsys, monkeypatch, "password", stdin="brand-new-pass-1234\n")
     assert code == 0 and "New password set" in out

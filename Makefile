@@ -16,7 +16,7 @@ demo: ## ONE COMMAND: build, start, load demo data and create a demo login
 	@echo ""
 	@echo "Dashboard:  http://127.0.0.1:8000   (Mailpit inbox: http://127.0.0.1:8025)"
 	@echo "Sign in as: demo@threatlens.example"
-	@python3 scripts/demo_helper.py show $(DEMO_LOGIN)
+	@python3 scripts/demo_helper.py where $(DEMO_LOGIN)
 
 demo-reset: ## Fresh demo businesses and an empty Mailpit inbox (for recording)
 	python3 scripts/demo_helper.py empty-mailpit $(MAILPIT)
@@ -28,7 +28,7 @@ demo-tip: ## A real, recent KEV product to add live (it triggers an immediate al
 demo-password: ## New random password for the demo login (if you lost it)
 	python3 scripts/demo_helper.py password $(DEMO_LOGIN) --replace
 	docker compose run --rm -T worker python -m app.demo password < $(DEMO_LOGIN)
-	@python3 scripts/demo_helper.py show $(DEMO_LOGIN)
+	@python3 scripts/demo_helper.py where $(DEMO_LOGIN)
 
 screenshots: ## Refresh the README screenshots (needs make demo and Google Chrome)
 	uv run --group docs python scripts/screenshots.py
