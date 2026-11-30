@@ -14,6 +14,7 @@ from fastapi.responses import RedirectResponse, Response
 from app.matching.engine import Thresholds
 from app.matching.score import Band
 from app.models import Match, MatchStatus
+from app.security_log import security_event
 from app.web import queries
 from app.web.deps import AdminChecked, AppSettings, Db, User
 from app.web.templating import render
@@ -69,6 +70,7 @@ def review_match(
         match.status = decided.value
         match.reviewed_at, match.reviewed_by_id = datetime.now(UTC), admin.user.id
     db.commit()
+    security_event("match_reviewed", match=match_id, action=choice.value, by=admin.user.email)
     if request.headers.get("HX-Request") == "true":
         return render(request, "matches/_row.html", {"row": queries.match_row(db, match_id)})
     return RedirectResponse("/matches", status_code=status.HTTP_303_SEE_OTHER)

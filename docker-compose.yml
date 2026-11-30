@@ -33,7 +33,7 @@ x-hardening: &hardening
 
 services:
   db:
-    image: postgres:16.16-alpine3.24
+    image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (run make env)}
@@ -82,6 +82,12 @@ services:
       LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-5}
       LOGIN_MAX_FAILURES_PER_IP: ${LOGIN_MAX_FAILURES_PER_IP:-20}
       LOGIN_WINDOW_MINUTES: ${LOGIN_WINDOW_MINUTES:-15}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost}
+      # `make user` runs in this container, so the breached-password check is set here.
+      PWNED_PASSWORDS_CHECK: ${PWNED_PASSWORDS_CHECK:-true}
+    # Resource limits: a runaway request or job can't take down the whole computer.
+    mem_limit: 512m
+    pids_limit: 256
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"   # this computer only, not your network
     depends_on:
@@ -100,6 +106,8 @@ services:
     image: threatlens-nt:dev
     command: ["python", "-m", "app.worker"]
     restart: unless-stopped
+    mem_limit: 1g      # parsing the 55 MB ATT&CK file peaks at a few hundred MB
+    pids_limit: 256
     environment:
       <<: [*app-env, *match-env]
       WORKER_HEARTBEAT_MINUTES: ${WORKER_HEARTBEAT_MINUTES:-5}
@@ -122,6 +130,8 @@ services:
       ALERT_IMMEDIATE_MIN_SCORE: ${ALERT_IMMEDIATE_MIN_SCORE:-70}
       ALERT_DIGEST_DAY: ${ALERT_DIGEST_DAY:-mon}
       ALERT_DIGEST_HOUR: ${ALERT_DIGEST_HOUR:-8}
+      IOC_RETENTION_DAYS: ${IOC_RETENTION_DAYS:-180}
+      FEED_RUN_RETENTION_DAYS: ${FEED_RUN_RETENTION_DAYS:-180}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -130,7 +140,7 @@ services:
   mail:
     # Mailpit catches all outgoing email locally; nothing is delivered to the internet.
     # Web UI: http://127.0.0.1:8025  SMTP (containers only): mail:1025
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
     restart: unless-stopped
     environment:
       MP_MAX_MESSAGES: 500
@@ -142,7 +152,7 @@ services:
     # Disposable Postgres for the database tests (make test). Only started with
     # `--profile test`; data lives in memory (tmpfs) and vanishes when it stops.
     profiles: ["test"]
-    image: postgres:16.16-alpine3.24
+    image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     environment:
       POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-threatlens-test}
       POSTGRES_DB: threatlens_test

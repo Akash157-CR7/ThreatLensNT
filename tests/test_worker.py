@@ -189,6 +189,22 @@ def test_attack_job_is_checked_daily_after_start_up(settings: Settings) -> None:
     assert jobs["attack"].next_run_time > jobs["match"].next_run_time
 
 
+def test_retention_runs_daily_at_3am(settings: Settings) -> None:
+    job = worker.build_scheduler(settings).get_job("retention")
+    assert str(job.trigger) == "cron[hour='3']"
+
+
+def test_retention_job_never_crashes_the_worker(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(*_args):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(worker, "purge_old_data", broken)
+    worker.retention_job()
+    assert "Retention job failed" in caplog.text
+
+
 def test_digest_runs_weekly_in_darwin_time(settings: Settings) -> None:
     job = worker.build_scheduler(settings).get_job("digest")
     assert job.args == (AlertKind.DIGEST,)

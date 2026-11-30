@@ -3,10 +3,10 @@
 Plain-English cyber threat alerts for Northern Territory small businesses and community
 organisations that have no IT security staff.
 
-> **Status:** Phase 6 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox,
+> **Status:** Phase 7 of 8. Feed collection (CISA KEV, ASD's ACSC, abuse.ch ThreatFox,
 > MITRE ATT&CK), the organisation/asset inventory with product aliases, threat matching
-> with a risk score, plain-English email alerts and the signed-in dashboard are working.
-> Security hardening and final docs come in Phases 7-8.
+> with a risk score, plain-English email alerts, the signed-in dashboard and a security
+> review against the OWASP Top 10:2025 are done. Final docs and demo come in Phase 8.
 > The full README (architecture, screenshots, demo) comes in Phase 8.
 
 ## Quick start
@@ -48,6 +48,7 @@ make hooks   # install pre-commit hooks (ruff, bandit, gitleaks, ...)
 make test    # all tests, using a throwaway Postgres container
 make test-unit  # only the tests that need no database
 make check   # lint + tests + bandit + pip-audit (same as CI)
+make scan    # scan the Docker image for OS vulnerabilities (Trivy, as in CI)
 make help    # list all commands
 ```
 
@@ -93,15 +94,19 @@ Content Security Policy. See [docs/DASHBOARD.md](docs/DASHBOARD.md).
 
 Details, attribution and terms: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
-## Security notes
+## Security
 
-- Secrets live only in `.env` (git-ignored). `.env.example` holds placeholders.
-- The web app and worker use a least-privilege database role; only migrations can change
-  the schema ([ADR 0002](docs/decisions/0002-separate-database-roles.md)).
-- All ports listen on `127.0.0.1` only; the database has no host port.
-- Inventory files are validated in full before import (no partial imports), and real
-  ones belong in the git-ignored `data/private/` folder.
-- Containers run as a non-root user with a read-only filesystem and no Linux capabilities.
+The threat model, the OWASP Top 10:2025 review, data retention and accepted risks are in
+[docs/SECURITY.md](docs/SECURITY.md), which also explains how to report a vulnerability.
+In short:
+
+- Secrets live only in `.env` (git-ignored); `.env.example` holds placeholders.
+- Least-privilege database roles; ports on `127.0.0.1` only; non-root, read-only
+  containers with no Linux capabilities and resource limits.
+- Dashboard: argon2id, breached-password check, server-side sessions, CSRF tokens, rate
+  limiting, strict CSP and security headers, security event log.
+- Supply chain: locked hashes, images pinned by digest, Actions pinned by SHA, Dependabot,
+  and CI gates for ruff, bandit, pip-audit, Trivy and CodeQL.
 
 ## Decisions
 

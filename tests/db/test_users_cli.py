@@ -2,14 +2,18 @@
 
 from collections.abc import Iterator
 
+import httpx2
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import users
+from app.auth.pwned import sha1_hex
 from app.auth.sessions import start_session
+from app.config import Settings
 from app.models import User, UserSession
 from tests.db.web import PASSWORD
+from tests.helpers import mock_client
 
 
 @pytest.fixture(autouse=True)
@@ -78,3 +82,41 @@ def test_duplicate_user_is_refused(
     run(capsys, "create", "--email", "a@acme.example")
     code, _, err = run(capsys, "create", "--email", "A@acme.example")
     assert code == 1 and "already exists" in err
+
+
+# ------------------------------------------------------------------ breached passwords
+
+
+def hibp(monkeypatch: pytest.MonkeyPatch, handler) -> None:
+    """Turn the check on, answered by a fake Have I Been Pwned."""
+    monkeypatch.setenv("PWNED_PASSWORDS_CHECK", "true")
+    monkeypatch.setattr(users, "get_settings", lambda: Settings())  # type: ignore[call-arg]
+    monkeypatch.setattr(users, "build_client", lambda s: mock_client(s, handler))
+
+
+def test_breached_password_is_refused(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    suffix = sha1_hex(PASSWORD)[5:]
+    hibp(monkeypatch, lambda _r: httpx2.Response(200, text=f"{suffix}:1234\r\n"))
+    typed(monkeypatch, PASSWORD, PASSWORD)
+    code, _, err = run(capsys, "create", "--email", "a@acme.example")
+    assert code == 1 and "appeared in 1,234 data breaches" in err
+
+
+def test_offline_check_warns_and_continues(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hibp(monkeypatch, lambda _r: httpx2.Response(503))
+    typed(monkeypatch, PASSWORD, PASSWORD)
+    code, out, err = run(capsys, "create", "--email", "a@acme.example")
+    assert code == 0 and "Created admin" in out
+    assert "breached-password check was skipped" in err
+
+
+def test_clean_password_passes_the_check(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hibp(monkeypatch, lambda _r: httpx2.Response(200, text="ABC:1\r\n"))
+    typed(monkeypatch, PASSWORD, PASSWORD)
+    assert run(capsys, "create", "--email", "a@acme.example")[0] == 0

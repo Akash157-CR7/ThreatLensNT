@@ -1,6 +1,6 @@
 # Shortcuts for common tasks. Run `make help` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest user test test-unit test-db-up test-db-down lint format security audit check hooks
+.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest user test test-unit test-db-up test-db-down lint format security audit scan check hooks
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -62,6 +62,8 @@ user: ## Add a dashboard user (asks for a password): make user EMAIL=you@example
 	docker compose run --rm app python -m app.users create --email "$(EMAIL)" \
 		$(if $(ROLE),--role "$(ROLE)")
 
+TRIVY_IMAGE = aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
 TEST_DATABASE_URL ?= postgresql+psycopg://postgres:threatlens-test@127.0.0.1:55432/threatlens_test
 
 test: test-db-up ## Run all tests (starts a throwaway Postgres in Docker)
@@ -92,7 +94,14 @@ audit: ## Check dependencies for known vulnerabilities
 	uv export --locked --no-dev --no-emit-project --format requirements-txt -o requirements-audit.txt -q
 	uv run pip-audit --strict --require-hashes --disable-pip -r requirements-audit.txt
 
-check: lint test security audit ## Everything CI runs
+scan: ## Scan the Docker image for OS vulnerabilities (Trivy, as in CI)
+	docker build -q -f docker/Dockerfile -t threatlens-nt:scan . >/dev/null
+	docker save threatlens-nt:scan -o .trivy-image.tar
+	docker run --rm -v "$(CURDIR):/scan:ro" $(TRIVY_IMAGE) image --input /scan/.trivy-image.tar \
+		--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress; \
+	status=$$?; rm -f .trivy-image.tar; exit $$status
+
+check: lint test security audit ## Everything CI runs (plus: make scan)
 
 hooks: ## Install the git pre-commit hooks
 	uv run pre-commit install

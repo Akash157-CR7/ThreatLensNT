@@ -178,3 +178,8 @@ def test_production_refuses_insecure_cookies(monkeypatch: pytest.MonkeyPatch) ->
 def test_empty_cookie_secure_means_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("COOKIE_SECURE", "")
     assert Settings().cookie_secure is None  # type: ignore[call-arg]
+
+
+def test_allowed_hosts_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ALLOWED_HOSTS", " a.example, ,b.example ")
+    assert Settings().allowed_host_list() == ["a.example", "b.example"]  # type: ignore[call-arg]

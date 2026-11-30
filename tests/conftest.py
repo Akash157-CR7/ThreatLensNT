@@ -12,6 +12,8 @@ TEST_ENV = {
     "DB_HOST": "db.invalid",  # .invalid is reserved and can never resolve
     "DB_APP_PASSWORD": "test-app-password",
     "DB_OWNER_PASSWORD": "test-owner-password",
+    "ALLOWED_HOSTS": "testserver,127.0.0.1,localhost",  # TestClient sends Host: testserver
+    "PWNED_PASSWORDS_CHECK": "false",  # tests never call the network
 }
 
 

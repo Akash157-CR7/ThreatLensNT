@@ -30,6 +30,7 @@ from app.db import check_database, get_engine, get_session_factory
 from app.log_config import configure_logging
 from app.matching.store import match_all
 from app.models import AlertKind
+from app.retention import purge_old_data
 
 # Explicit name: when run as `python -m app.worker`, __name__ would be "__main__".
 logger = logging.getLogger("app.worker")
@@ -105,6 +106,14 @@ def attack_job() -> None:
         sync_attack(settings, client, get_session_factory())
 
 
+def retention_job() -> None:
+    """Scheduled job: delete data past its retention period. Errors are logged."""
+    try:
+        purge_old_data(get_session_factory(), get_settings())
+    except Exception:
+        logger.exception("Retention job failed")
+
+
 def heartbeat() -> None:
     """Log that the worker is alive and whether it can reach the database."""
     db_state = "ok" if check_database(get_engine()) else "unavailable"
@@ -174,6 +183,16 @@ def build_scheduler(settings: Settings) -> BlockingScheduler:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=6 * 3600,
+        replace_existing=True,
+    )
+
+    scheduler.add_job(
+        retention_job,
+        CronTrigger(hour=3, timezone=TIMEZONE),  # 3am Darwin: quiet time
+        id="retention",
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=24 * 3600,
         replace_existing=True,
     )
 

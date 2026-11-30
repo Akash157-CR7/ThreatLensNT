@@ -115,6 +115,21 @@ class Settings(BaseSettings):
     attack_interval_hours: int = Field(default=168, ge=24, le=720)
     attack_max_bytes: int = Field(default=80_000_000, ge=1_000_000, le=300_000_000)
 
+    # Web hardening (docs/SECURITY.md).
+    allowed_hosts: str = "127.0.0.1,localhost"  # comma-separated Host header values
+    max_request_bytes: int = Field(default=1_000_000, ge=10_000, le=50_000_000)
+
+    # Refuse passwords found in breaches (Have I Been Pwned, k-anonymity range API).
+    pwned_passwords_check: bool = True
+    pwned_passwords_url: HttpsUrl = "https://api.pwnedpasswords.com/range/"
+
+    # Data retention, run daily by the worker (docs/SECURITY.md#data-held).
+    ioc_retention_days: int = Field(default=180, ge=7, le=3650)
+    feed_run_retention_days: int = Field(default=180, ge=7, le=3650)
+
+    def allowed_host_list(self) -> list[str]:
+        return [h.strip() for h in self.allowed_hosts.split(",") if h.strip()]
+
     def secure_cookies(self) -> bool:
         """Whether cookies get the Secure flag (and the __Host- name prefix)."""
         if self.cookie_secure is None:

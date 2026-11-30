@@ -14,6 +14,7 @@ from fastapi.responses import RedirectResponse, Response
 from app.auth.ratelimit import is_locked_out, record_attempt
 from app.auth.sessions import cookie_name, delete_expired_sessions, end_session, start_session
 from app.auth.users import authenticate
+from app.security_log import security_event
 from app.web.deps import AppSettings, Checked, Db, client_ip, same_origin, tokens_match
 from app.web.templating import render
 
@@ -66,11 +67,13 @@ def sign_in(
     """Check the form token and rate limit, then the password."""
     if not (same_origin(request)
             and tokens_match(csrf_token, request.cookies.get(LOGIN_CSRF_COOKIE, ""))):  # fmt: skip
+        security_event("sign_in_form_rejected", warning=True, ip=client_ip(request))
         return login_page(request, settings, next_path=next, status_code=403,
                           error="This form had expired. Please try again.")  # fmt: skip
 
     address, ip = email.strip().lower(), client_ip(request)
     if is_locked_out(db, address, ip, settings):
+        security_event("sign_in_locked_out", warning=True, email=address, ip=ip)
         wait = f"Too many attempts. Please wait {settings.login_window_minutes} minutes."
         return login_page(request, settings, next_path=next, status_code=429, error=wait)
 
@@ -78,12 +81,14 @@ def sign_in(
     record_attempt(db, address, ip, succeeded=user is not None)
     if user is None:
         db.commit()
+        security_event("sign_in_failed", email=address, ip=ip)
         return login_page(request, settings, next_path=next, error=GENERIC_ERROR,
                           status_code=status.HTTP_401_UNAUTHORIZED)  # fmt: skip
 
     delete_expired_sessions(db, settings)
     token = start_session(db, user)  # a new token every sign-in: no session fixation
     db.commit()
+    security_event("sign_in", user=user.email, ip=ip)
     response = RedirectResponse(safe_next(next), status_code=status.HTTP_303_SEE_OTHER)
     response.set_cookie(
         cookie_name(settings), token, httponly=True, samesite="lax", path="/",
@@ -94,9 +99,10 @@ def sign_in(
 
 
 @router.post("/logout")
-def sign_out(request: Request, db: Db, settings: AppSettings, _current: Checked) -> Response:
+def sign_out(request: Request, db: Db, settings: AppSettings, current: Checked) -> Response:
     end_session(db, request.cookies.get(cookie_name(settings)))
     db.commit()
+    security_event("sign_out", user=current.user.email, ip=client_ip(request))
     response = RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie(cookie_name(settings), path="/")
     return response

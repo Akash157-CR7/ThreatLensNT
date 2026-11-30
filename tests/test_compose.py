@@ -19,7 +19,9 @@ NOT_FOR_THE_WEB_APP = {
     "POSTGRES_PASSWORD", "DB_OWNER_PASSWORD", "THREATFOX_AUTH_KEY", "SMTP_PASSWORD",
     "SMTP_USERNAME",
 }  # fmt: skip
-WEB_APP_PREFIXES = ("SESSION_", "COOKIE_", "LOGIN_", "MATCH_MIN", "MATCH_AUTO")
+WEB_APP_PREFIXES = (
+    "SESSION_", "COOKIE_", "LOGIN_", "MATCH_MIN", "MATCH_AUTO", "ALLOWED_HOSTS", "PWNED_",
+)  # fmt: skip
 
 
 def example_keys() -> list[str]:
@@ -53,7 +55,8 @@ def test_web_app_gets_no_other_secrets() -> None:
 
 
 @pytest.mark.parametrize(
-    "prefix", ["SMTP_", "ALERT_", "MATCH_", "THREATFOX_", "ATTACK_", "KEV_", "ASD_"]
+    "prefix",
+    ["SMTP_", "ALERT_", "MATCH_", "THREATFOX_", "ATTACK_", "KEV_", "ASD_", "IOC_", "FEED_RUN_"],
 )
 def test_worker_gets_its_settings(prefix: str) -> None:
     for key in (k for k in example_keys() if k.startswith(prefix)):

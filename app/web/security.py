@@ -33,8 +33,15 @@ HEADERS = {
 DOCS_PATHS = ("/docs", "/openapi.json")
 
 
-def add_security_headers(app: FastAPI, *, docs_enabled: bool) -> None:
-    """Register a middleware that adds the headers above to every response."""
+HSTS = "max-age=31536000; includeSubDomains"  # one year; only sent over https setups
+
+
+def add_security_headers(app: FastAPI, *, docs_enabled: bool, hsts: bool) -> None:
+    """Register a middleware that adds the headers above to every response.
+
+    `hsts`: also tell browsers to use https only (production, where cookies are Secure).
+    Never sent for plain-http development, where it would lock the browser out.
+    """
 
     @app.middleware("http")
     async def security_headers(
@@ -45,6 +52,8 @@ def add_security_headers(app: FastAPI, *, docs_enabled: bool) -> None:
         for name, value in HEADERS.items():
             if not (skip_csp and name == "Content-Security-Policy"):
                 response.headers.setdefault(name, value)
+        if hsts:
+            response.headers.setdefault("Strict-Transport-Security", HSTS)
         if response.headers.get("content-type", "").startswith("text/html"):
             # Signed-in pages must not be kept by the browser or a shared cache.
             response.headers["Cache-Control"] = "no-store"

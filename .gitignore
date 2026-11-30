@@ -27,3 +27,4 @@ requirements-audit.txt
 .DS_Store
 .idea/
 .vscode/
+.trivy-image.tar

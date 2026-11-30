@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16.16-alpine3.24
+        image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         env:
           POSTGRES_PASSWORD: threatlens-test  # throwaway CI database, not a secret
           POSTGRES_DB: threatlens_test
@@ -29,7 +29,7 @@ jobs:
           --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       # Third-party actions are pinned to a full commit SHA (not a movable tag),
-      # so a compromised tag can't inject code into CI. (Dependabot updates arrive in Phase 7.)
+      # so a compromised tag can't inject code into CI. Dependabot proposes updates.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -77,3 +77,15 @@ jobs:
 
       - name: Build image
         run: docker build -f docker/Dockerfile -t threatlens-nt:ci .
+
+      # Trivy checks the image's operating-system packages, which pip-audit can't see.
+      # It runs from Aqua Security's own container image, pinned (by digest), not a third-party
+      # GitHub Action, and reads a saved copy of the image (no Docker socket access).
+      # Fails on HIGH/CRITICAL vulnerabilities that have a fix available.
+      - name: Scan the image (Trivy, fail on fixable HIGH/CRITICAL)
+        run: |
+          docker save threatlens-nt:ci -o image.tar
+          docker run --rm -v "$PWD:/scan:ro" \
+            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --input /scan/image.tar --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress

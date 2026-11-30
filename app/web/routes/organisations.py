@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from app.inventory.schemas import AssetIn, OrganisationIn, format_errors
 from app.matching.store import match_all
 from app.models import Asset, AssetCategory, Organisation
+from app.security_log import security_event
 from app.web import queries
 from app.web.deps import Admin, AdminChecked, AppSettings, Db, Factory, User
 from app.web.templating import render
@@ -77,7 +78,7 @@ def _validate_org(db: Db, values: dict[str, str], except_id: int | None) -> list
 
 @router.post("")
 def create_organisation(
-    request: Request, db: Db, _admin: AdminChecked,
+    request: Request, db: Db, admin: AdminChecked,
     name: Field = "", sector: Field = "", town: Field = "", contact_email: Field = "",
 ) -> Response:  # fmt: skip
     values = {"name": name, "sector": sector, "town": town, "contact_email": contact_email}
@@ -88,6 +89,7 @@ def create_organisation(
                        contact_email=str(valid.contact_email))  # fmt: skip
     db.add(org)
     db.commit()
+    security_event("organisation_created", organisation=org.id, by=admin.user.email)
     return RedirectResponse(f"/organisations/{org.id}", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -111,7 +113,7 @@ def edit_organisation(request: Request, db: Db, _admin: Admin, org_id: int) -> R
 
 @router.post("/{org_id}")
 def update_organisation(
-    request: Request, db: Db, _admin: AdminChecked, org_id: int,
+    request: Request, db: Db, admin: AdminChecked, org_id: int,
     name: Field = "", sector: Field = "", town: Field = "", contact_email: Field = "",
 ) -> Response:  # fmt: skip
     org = db.get(Organisation, org_id)
@@ -124,6 +126,7 @@ def update_organisation(
     org.name, org.sector, org.town = valid.name, valid.sector, valid.town
     org.contact_email = str(valid.contact_email)
     db.commit()
+    security_event("organisation_updated", organisation=org.id, by=admin.user.email)
     return RedirectResponse(f"/organisations/{org.id}", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -178,7 +181,7 @@ def rematch(factory: Factory, settings: AppSettings, org_id: int) -> str:
 
 @router.post("/{org_id}/assets")
 def add_asset(
-    request: Request, db: Db, factory: Factory, settings: AppSettings, _admin: AdminChecked,
+    request: Request, db: Db, factory: Factory, settings: AppSettings, admin: AdminChecked,
     org_id: int,
     vendor: Field = "", product: Field = "", version: Field = "", category: Field = "",
     notes: Field = "",
@@ -192,6 +195,7 @@ def add_asset(
     valid = AssetIn.model_validate(values)
     org.assets.append(Asset(**valid.model_dump(mode="json")))
     db.commit()
+    security_event("asset_added", organisation=org_id, by=admin.user.email)
     notice = rematch(factory, settings, org_id)
     db.refresh(org)
     return assets_response(request, assets_context(db, org, notice=notice))
@@ -207,7 +211,7 @@ def edit_asset(request: Request, db: Db, _admin: Admin, org_id: int, asset_id: i
 
 @router.post("/{org_id}/assets/{asset_id}")
 def update_asset(
-    request: Request, db: Db, factory: Factory, settings: AppSettings, _admin: AdminChecked,
+    request: Request, db: Db, factory: Factory, settings: AppSettings, admin: AdminChecked,
     org_id: int,
     asset_id: int, vendor: Field = "", product: Field = "", version: Field = "",
     category: Field = "", notes: Field = "",
@@ -223,6 +227,7 @@ def update_asset(
     for key, value in AssetIn.model_validate(values).model_dump(mode="json").items():
         setattr(asset, key, value)
     db.commit()
+    security_event("asset_updated", organisation=org_id, asset=asset_id, by=admin.user.email)
     notice = rematch(factory, settings, org_id)
     db.refresh(org)
     return assets_response(request, assets_context(db, org, notice=notice))
@@ -230,7 +235,7 @@ def update_asset(
 
 @router.post("/{org_id}/assets/{asset_id}/delete")
 def delete_asset(
-    request: Request, db: Db, factory: Factory, settings: AppSettings, _admin: AdminChecked,
+    request: Request, db: Db, factory: Factory, settings: AppSettings, admin: AdminChecked,
     org_id: int,
     asset_id: int,
 ) -> Response:  # fmt: skip
@@ -240,6 +245,7 @@ def delete_asset(
         return not_found(request)
     org.assets.remove(asset)  # its matches and alert items go too (ON DELETE CASCADE)
     db.commit()
+    security_event("asset_removed", organisation=org_id, asset=asset_id, by=admin.user.email)
     notice = rematch(factory, settings, org_id)
     db.refresh(org)
     return assets_response(request, assets_context(db, org, notice=notice))
