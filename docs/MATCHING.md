@@ -150,7 +150,8 @@ with its method, confidence, score, status and a plain-English reason.
 | `confirmed` | a person | never changed or removed |
 | `dismissed` | a person | never changed or removed, so a dismissed match never comes back |
 
-The review screen arrives with the dashboard in Phase 6.
+Reviews happen on the dashboard's Matches page (filter by "needs review"; see
+[DASHBOARD.md](DASHBOARD.md)).
 
 **Concurrency:** the worker and the CLI can't interleave runs for the same business. Each run
 takes a PostgreSQL advisory lock for that organisation until it commits.
@@ -164,9 +165,9 @@ matches and review decisions, are kept.
   product, make sure it's fully patched", not "your version is vulnerable". The CLI says so
   on every run.
 - **The first run finds the whole history.** KEV goes back to 2021, so each demo business
-  gets roughly 300–425 matches on the first run, mostly old and in the medium band. Phase 5
-  must treat the first run as a baseline, so a business isn't emailed hundreds of alerts at
-  once.
+  gets roughly 300–425 matches on the first run, mostly old and in the medium band. The
+  alerts treat the first run as a baseline: one summary email, not hundreds of alerts (see
+  [ALERTS.md](ALERTS.md)).
 - **ASD items rank low.** They aren't in KEV and have no ransomware flag, and text matches
   always need review. They're context, not the main alert source.
 - **Cloud and local software** (Xero, MYOB AccountRight, Square, SharePoint Online) rarely or

@@ -1,6 +1,6 @@
 [project]
 name = "threatlens-nt"
-version = "0.1.0"
+version = "1.0.0"
 description = "Plain-English cyber threat alerts for Northern Territory small businesses."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -35,6 +35,9 @@ dev = [
     "pre-commit>=4.7,<5",
     "httpx>=0.28,<0.29",
     "pyyaml>=6.0,<7",
+]
+docs = [
+    "playwright>=1.65.2,<1.66",
 ]
 
 [tool.uv]

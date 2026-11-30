@@ -61,8 +61,8 @@ immediate too.
 `dismissed` ones. When a person confirms a review, the match goes out in the next email.
 
 **Long emails are trimmed.** An email shows at most 10 sections. The rest are counted
-("And 12 more issues. Across all 22 issues: 3 high and 19 medium.") and will be listed on
-the dashboard in Phase 6.
+("And 12 more issues. Across all 22 issues: 3 high and 19 medium.") and are all listed on
+the dashboard's Matches page.
 
 ## How the wording is made
 

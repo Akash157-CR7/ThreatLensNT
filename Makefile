@@ -1,12 +1,40 @@
 # Shortcuts for common tasks. Run `make help` to list them.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest user test test-unit test-db-up test-db-down lint format security audit scan check hooks
+.PHONY: help demo demo-reset demo-tip demo-password screenshots env up down logs ps migrate collect seed seed-clean inventory import match alerts-preview alerts digest user test test-unit test-db-up test-db-down lint format security audit scan check hooks
+
+DEMO_LOGIN = data/private/demo-login.txt
+MAILPIT = http://127.0.0.1:$${MAILPIT_UI_PORT:-8025}
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
 
-env: ## Create .env with random passwords (first time only)
-	uv run python scripts/generate_env.py
+demo: ## ONE COMMAND: build, start, load demo data and create a demo login
+	@test -f .env || python3 scripts/generate_env.py
+	docker compose up -d --build --wait app db mail worker
+	python3 scripts/demo_helper.py password $(DEMO_LOGIN)
+	docker compose run --rm -T worker python -m app.demo setup < $(DEMO_LOGIN)
+	@echo ""
+	@echo "Dashboard:  http://127.0.0.1:8000   (Mailpit inbox: http://127.0.0.1:8025)"
+	@echo "Sign in as: demo@threatlens.example"
+	@python3 scripts/demo_helper.py show $(DEMO_LOGIN)
+
+demo-reset: ## Fresh demo businesses and an empty Mailpit inbox (for recording)
+	python3 scripts/demo_helper.py empty-mailpit $(MAILPIT)
+	docker compose run --rm -T worker python -m app.demo reset
+
+demo-tip: ## A real, recent KEV product to add live (it triggers an immediate alert)
+	docker compose run --rm -T worker python -m app.demo tip
+
+demo-password: ## New random password for the demo login (if you lost it)
+	python3 scripts/demo_helper.py password $(DEMO_LOGIN) --replace
+	docker compose run --rm -T worker python -m app.demo password < $(DEMO_LOGIN)
+	@python3 scripts/demo_helper.py show $(DEMO_LOGIN)
+
+screenshots: ## Refresh the README screenshots (needs make demo and Google Chrome)
+	uv run --group docs python scripts/screenshots.py
+
+env: ## Create .env with random passwords (first time only; needs only python3)
+	python3 scripts/generate_env.py
 
 up: ## Build and start all containers
 	docker compose up -d --build

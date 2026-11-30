@@ -144,4 +144,4 @@ Rules for each boundary:
 | Trivy (OS packages in the image) | CI, `make scan` | fixable HIGH or CRITICAL |
 | CodeQL (`security-extended`) | CI on push and pull requests, weekly | reports to the Security tab |
 | Dependabot | weekly | opens pull requests |
-| pytest (738 tests, about 99% coverage) | pre-commit (lint), CI | any failure |
+| pytest (768 tests, about 99% coverage) | pre-commit (lint), CI | any failure |
