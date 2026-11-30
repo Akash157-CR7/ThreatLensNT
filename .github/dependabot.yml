@@ -28,6 +28,10 @@ updates:
       actions:
         patterns: ["*"]
 
+  # Docker images: patch and security updates only. The project targets Python 3.12
+  # and PostgreSQL 16 (the brief), and a new PostgreSQL major version can't read the
+  # existing data volume without a dump and restore, so those upgrades are deliberate,
+  # manual decisions rather than automatic pull requests.
   - package-ecosystem: docker
     directory: "/docker"
     schedule:
@@ -36,6 +40,9 @@ updates:
       timezone: Australia/Darwin
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: docker-compose
     directory: "/"
@@ -45,3 +52,6 @@ updates:
       timezone: Australia/Darwin
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

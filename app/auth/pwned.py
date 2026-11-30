@@ -19,6 +19,12 @@ MAX_RESPONSE = 2_000_000  # a padded answer is about 30 KB
 
 
 def sha1_hex(password: str) -> str:
+    """The SHA-1 hex digest that the Pwned Passwords API is keyed on.
+
+    Not password storage (that is argon2id, app/auth/passwords.py): SHA-1 is the
+    API's required lookup format, and only its first 5 characters are sent. CodeQL's
+    "weak hashing of sensitive data" alert on this line was dismissed for that reason.
+    """
     return hashlib.sha1(password.encode("utf-8"), usedforsecurity=False).hexdigest().upper()
 
 

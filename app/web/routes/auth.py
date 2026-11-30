@@ -6,7 +6,9 @@ a browser send the cookie, but can't read it to copy it into the form.
 """
 
 import secrets
+import unicodedata
 from typing import Annotated
+from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import APIRouter, Form, Request, status
 from fastapi.responses import RedirectResponse, Response
@@ -25,10 +27,23 @@ GENERIC_ERROR = "Email or password is incorrect."
 
 
 def safe_next(value: str | None) -> str:
-    """Only same-site paths, so ?next= can't send people to another website."""
-    if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
-        return value
-    return "/"
+    """Only a path on this site, so ?next= can't send people to another website.
+
+    Refused, falling back to "/":
+    - anything with a scheme or host ("https://evil.example", "//evil.example");
+    - backslashes, which some browsers treat as "/" ("/\\evil.example");
+    - whitespace and control characters, which browsers strip from URLs, so
+      "/<tab>/evil.example" would become "//evil.example".
+    The result is rebuilt from the parsed path and query only.
+    """
+    if not value or not value.startswith("/") or value.startswith("//") or "\\" in value:
+        return "/"
+    if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in value):
+        return "/"
+    parts = urlsplit(value)
+    if parts.scheme or parts.netloc:
+        return "/"
+    return urlunsplit(("", "", parts.path, parts.query, ""))
 
 
 def login_page(
