@@ -1,29 +1,48 @@
 {% extends "base.html" %}
-{% block title %}Alerts{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Emails sent{% endblock %}
 {% block content %}
-<h1>Alert history</h1>
-<form class="filters" method="get" action="/alerts">
-  <label>Organisation
-    <select name="org">
-      <option value="">All</option>
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Every alert email, newest first</div>
+    <h1>Emails sent</h1>
+  </div>
+  <form class="actions" method="get" action="/alerts">
+    <label class="visually-hidden" for="org">Business</label>
+    <select id="org" name="org">
+      <option value="">All businesses</option>
       {% for id, name in organisations %}<option value="{{ id }}" {% if id == selected_org %}selected{% endif %}>{{ name }}</option>{% endfor %}
     </select>
-  </label>
-  <button type="submit">Filter</button>
-</form>
-<table>
-  <thead><tr><th>#</th><th>Organisation</th><th>Kind</th><th>Status</th><th>Tries</th><th>Created</th><th>Sent</th><th>Subject</th></tr></thead>
-  <tbody>
+    <button type="submit">Show</button>
+  </form>
+</header>
+{% if rows %}
+<div class="list">
   {% for a, org in rows %}
-    <tr>
-      <td>{{ a.id }}</td><td>{{ org.name }}</td><td>{{ a.kind }}</td>
-      <td><span class="status status-{{ a.status }}">{{ a.status }}</span>{% if a.last_error %}<br><span class="note">{{ a.last_error }}</span>{% endif %}</td>
-      <td>{{ a.attempts }}</td><td>{{ a.created_at|local_time }}</td><td>{{ a.sent_at|local_time }}</td>
-      <td><a href="/alerts/{{ a.id }}">{{ a.subject }}</a></td>
-    </tr>
-  {% else %}
-    <tr><td colspan="8" class="muted">No alerts yet. Send them with <code>make alerts</code>, or wait for the worker.</td></tr>
+  <a class="threat" href="/alerts/{{ a.id }}">
+    <div class="threat-line">
+      <span class="dot {{ 'ok' if a.status == 'sent' else ('bad' if a.status == 'failed' else 'warn') }}" title="{{ a.status|status_label }}"></span>
+      <div class="body">
+        <div class="headline">{{ a.subject }}</div>
+        <div class="meta">
+          <span class="chip">{{ org.name }}</span>
+          <span>{{ a.kind|kind_label }}</span>
+          {{ ui.status(a.status) }}
+          <span>· {{ (a.sent_at or a.created_at)|relative }}</span>
+          {% if a.attempts > 1 %}<span>· {{ a.attempts }} tries</span>{% endif %}
+        </div>
+        {% if a.last_error %}<div class="small error">{{ a.last_error }}</div>{% endif %}
+      </div>
+      {{ ui.icon("chevron-right") }}
+    </div>
+  </a>
   {% endfor %}
-  </tbody>
-</table>
+</div>
+{% else %}
+<div class="card empty">
+  {{ ui.icon("mail") }}
+  <div class="title">No emails yet</div>
+  <p>Each business gets a first summary, then urgent alerts and a weekly digest. Send now with <code>make alerts</code>, or wait for the worker.</p>
+</div>
+{% endif %}
 {% endblock %}

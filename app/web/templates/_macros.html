@@ -1,0 +1,38 @@
+{# Small building blocks shared by every page. #}
+
+{# A Lucide icon (ISC licence, stored in templates/icons/), coloured by the text around it. #}
+{% macro icon(name) -%}
+<span class="icon" aria-hidden="true">{% include "icons/" ~ name ~ ".svg" %}</span>
+{%- endmacro %}
+
+{# The 0-100 risk score with its band underneath, e.g. 95 / critical. #}
+{% macro score(value) -%}
+<span class="score score-stack band-{{ value|band }}" title="Risk score {{ value }} out of 100">{{ value }}<small>{{ value|band }}</small></span>
+{%- endmacro %}
+
+{# A horizontal bar of match counts by band. Drawn as SVG, because the CSP forbids inline style attributes. #}
+{% macro riskbar(health) -%}
+<svg class="riskbar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img"
+     aria-label="{% for b, n in health.counts.items() if n %}{{ n }} {{ b }}{{ ', ' if not loop.last }}{% else %}no matches{% endfor %}">
+  {% for level, x, width in health.bar() %}<rect class="seg-{{ level }}" x="{{ '%.2f'|format(x) }}" y="0" width="{{ '%.2f'|format(width) }}" height="10"></rect>{% endfor %}
+</svg>
+{%- endmacro %}
+
+{% macro legend() -%}
+<div class="legend" aria-hidden="true">
+  {% for b in ["critical", "high", "medium", "low"] %}<span class="key"><span class="swatch {{ b }}"></span>{{ b|capitalize }}</span>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro status(value) -%}
+<span class="badge {{ value }}">{{ value|status_label }}</span>
+{%- endmacro %}
+
+{# A confirmation message that HTMX adds to the corner of the page (out-of-band swap). #}
+{% macro toast(message) -%}
+<div hx-swap-oob="beforeend:#toasts"><div class="toast" role="status">{{ message }}</div></div>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
+{%- endmacro %}

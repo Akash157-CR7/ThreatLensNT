@@ -1,10 +1,40 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
 {% block title %}{{ org.name }}{% endblock %}
 {% block content %}
-<p><a href="/organisations">← Organisations</a></p>
-<h1>{{ org.name }}{% if org.is_demo %} <span class="tag">fictional demo business</span>{% endif %}</h1>
-<p>{{ org.sector }} · {{ org.town }} · alerts to {{ org.contact_email }}
-  {% if signed.user.is_admin %} · <a href="/organisations/{{ org.id }}/edit">Edit details</a>{% endif %}</p>
-<p><a href="/matches?org={{ org.id }}">See this organisation's matches</a> · <a href="/alerts?org={{ org.id }}">alerts</a></p>
+<header class="page-head">
+  <div>
+    <div class="eyebrow"><a href="/organisations">Businesses</a> / {{ org.town }}</div>
+    <h1>{{ org.name }}{% if org.is_demo %} <span class="badge demo">fictional demo business</span>{% endif %}</h1>
+    <p class="muted">{{ org.sector }} · alerts go to {{ org.contact_email }}</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="/threats?org={{ org.id }}">{{ ui.icon("triangle-alert") }}Its threats</a>
+    <a class="button" href="/alerts?org={{ org.id }}">{{ ui.icon("mail") }}Its emails</a>
+    {% if signed.user.is_admin %}<a class="button" href="/organisations/{{ org.id }}/edit">{{ ui.icon("pencil") }}Edit details</a>{% endif %}
+  </div>
+</header>
+
+{% if health %}
+<div class="grid">
+  <div class="card">
+    <h3>Risk overview</h3>
+    {{ ui.riskbar(health) }}
+    <p class="small">{{ ui.legend() }}</p>
+    <p class="small muted">{{ health.total }} threat match{{ "es" if health.total != 1 }}{% if health.review %} · <a href="/review">{{ health.review }} to review</a>{% endif %} · {% if health.last_alert_at %}last email {{ health.last_alert_at|relative }}{% else %}no emails yet{% endif %}</p>
+  </div>
+  <div class="card">
+    <h3>Fix these first</h3>
+    {% if to_fix %}
+    <ol class="stack" role="list">
+      {% for item in to_fix %}
+      <li class="threat-line">{{ ui.score(item.score) }}<div><strong>{{ item.asset|product }}</strong><div class="small muted">{{ item.count }} known flaw{{ "s" if item.count != 1 }} · {{ item.deadline }}</div></div></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted">No known threats to its products right now.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
 {% include "organisations/_assets.html" %}
 {% endblock %}

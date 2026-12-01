@@ -1,51 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Feeds{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Data sources{% endblock %}
 {% block content %}
-<h1>Feed health</h1>
-{% include "_feed_table.html" %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Where the threat data comes from, and whether it's fresh</div>
+    <h1>Data sources</h1>
+  </div>
+</header>
+<div class="grid">
+  {% for f in feeds %}
+  <div class="card">
+    <div class="threat-line"><span class="dot {{ f.state }}"></span><strong>{{ f.name }}</strong></div>
+    <p class="small">{{ f.note }}</p>
+    {% if f.latest %}<p class="small muted">{{ f.latest.items_seen }} items in the last run · {{ f.latest.items_new }} new · {{ f.latest.items_updated }} updated</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
 
 <h2>Malware active this week</h2>
 {% if families %}
-<p class="muted">Malware families with the most new indicators in ThreatFox over the last 7 days, with the ATT&amp;CK techniques each is known to use.</p>
-<table>
-  <thead><tr><th>Family</th><th>New indicators</th><th>ATT&amp;CK techniques</th></tr></thead>
-  <tbody>
+<p class="muted small">Malware families with the most new indicators in ThreatFox over the last 7 days, and the ATT&amp;CK techniques each is known to use.</p>
+<div class="list">
   {% for name, count in families %}
-    <tr>
-      <td>{{ name }}</td>
-      <td>{{ count }}</td>
-      <td>
-        {% set sw = techniques.get(name) %}
-        {% if sw %}
-          <a href="{{ sw.url }}" rel="noopener noreferrer">{{ sw.attack_id }} {{ sw.name }}</a>:
-          {% for t in sw.techniques[:8] %}<a href="{{ t.url }}" rel="noopener noreferrer">{{ t.technique_id }}</a> {{ t.technique_name }}{{ "; " if not loop.last }}{% endfor %}
-          {% if sw.techniques|length > 8 %} and {{ sw.techniques|length - 8 }} more{% endif %}
-        {% else %}<span class="muted">not in ATT&amp;CK</span>{% endif %}
-      </td>
-    </tr>
+  {% set sw = techniques.get(name) %}
+  <div class="threat">
+    <div class="headline">{{ name }} <span class="badge">{{ count }} new indicator{{ "s" if count != 1 }}</span></div>
+    {% if sw %}
+    <div class="small"><a href="{{ sw.url }}" rel="noopener noreferrer">{{ sw.attack_id }} {{ sw.name }}</a>:
+      {% for t in sw.techniques[:8] %}<a href="{{ t.url }}" rel="noopener noreferrer">{{ t.technique_id }}</a> {{ t.technique_name }}{{ "; " if not loop.last }}{% endfor %}
+      {% if sw.techniques|length > 8 %} and {{ sw.techniques|length - 8 }} more{% endif %}</div>
+    {% else %}<div class="small muted">not in ATT&amp;CK</div>{% endif %}
+  </div>
   {% endfor %}
-  </tbody>
-</table>
-<p class="muted">Indicator values (malicious addresses) are never shown as links.</p>
+</div>
+<p class="hint">Indicator values (malicious addresses) are never shown as links.</p>
 {% else %}
-<p class="muted">No ThreatFox data from the last 7 days. ThreatFox needs a free Auth-Key in <code>.env</code> (<code>THREATFOX_AUTH_KEY</code>); see docs/DATA_SOURCES.md.</p>
+<div class="card empty">
+  {{ ui.icon("rss") }}
+  <div class="title">No malware data from the last 7 days</div>
+  <p>ThreatFox needs a free Auth-Key in <code>.env</code> (<code>THREATFOX_AUTH_KEY</code>). See docs/DATA_SOURCES.md.</p>
+</div>
 {% endif %}
 <p class="credit">MITRE ATT&amp;CK®: {{ attack_credit }}</p>
 
-<h2>Recent runs</h2>
+<h2>Recent updates</h2>
+<div class="card table-wrap">
 <table>
-  <thead><tr><th>Source</th><th>Started</th><th>Status</th><th>Seen</th><th>New</th><th>Updated</th><th>Invalid</th><th>Note</th></tr></thead>
+  <thead><tr><th>Source</th><th>When</th><th>Result</th><th class="num">Seen</th><th class="num">New</th><th class="num">Updated</th><th>Note</th></tr></thead>
   <tbody>
   {% for r in runs %}
     <tr>
-      <td>{{ r.source }}</td><td>{{ r.started_at|local_time }}</td>
-      <td><span class="status status-{{ r.status }}">{{ r.status }}</span></td>
-      <td>{{ r.items_seen }}</td><td>{{ r.items_new }}</td><td>{{ r.items_updated }}</td><td>{{ r.items_invalid }}</td>
-      <td class="note">{{ r.error or "" }}</td>
+      <td>{{ r.source|feed_name }}</td><td title="{{ r.started_at|local_time }}">{{ r.started_at|relative }}</td>
+      <td>{{ ui.status(r.status) }}</td>
+      <td class="num">{{ r.items_seen }}</td><td class="num">{{ r.items_new }}</td><td class="num">{{ r.items_updated }}</td>
+      <td class="small muted">{{ r.error or "" }}</td>
     </tr>
   {% else %}
-    <tr><td colspan="8" class="muted">No runs yet.</td></tr>
+    <tr><td colspan="7" class="muted">No updates yet.</td></tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% endblock %}

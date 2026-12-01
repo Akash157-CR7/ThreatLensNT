@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Threats{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Known-exploited flaws and Australian alerts that affect your businesses</div>
+    <h1>Threats</h1>
+  </div>
+</header>
+
+<div class="toolbar">
+  <nav class="tabs" aria-label="Filter by risk">
+    {% for value, label in tabs %}
+    <a href="/threats?tab={{ value }}{% if org %}&amp;org={{ org }}{% endif %}{% if q %}&amp;q={{ q|urlencode }}{% endif %}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form class="search" role="search" method="get" action="/threats"
+        hx-get="/threats" hx-target="#threat-list" hx-select="#threat-list" hx-swap="outerHTML"
+        hx-trigger="input changed delay:300ms from:input[name=q], change from:select, submit"
+        hx-push-url="true" hx-indicator="#threat-list">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {{ ui.icon("search") }}
+    <label class="visually-hidden" for="q">Search threats</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search: Windows, CVE-2025-, FortiOS…" autocomplete="off">
+  </form>
+  <form method="get" action="/threats" hx-get="/threats" hx-target="#threat-list" hx-select="#threat-list" hx-swap="outerHTML" hx-trigger="change" hx-push-url="true">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    <label class="visually-hidden" for="org">Business</label>
+    <select id="org" name="org">
+      <option value="">All businesses</option>
+      {% for id, name in organisations %}<option value="{{ id }}" {% if id == org %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+{% include "threats/_list.html" %}
+{% endblock %}

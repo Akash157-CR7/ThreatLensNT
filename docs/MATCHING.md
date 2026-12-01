@@ -150,7 +150,7 @@ with its method, confidence, score, status and a plain-English reason.
 | `confirmed` | a person | never changed or removed |
 | `dismissed` | a person | never changed or removed, so a dismissed match never comes back |
 
-Reviews happen on the dashboard's Matches page (filter by "needs review"; see
+Reviews happen on the dashboard's **To review** page (see
 [DASHBOARD.md](DASHBOARD.md)).
 
 **Concurrency:** the worker and the CLI can't interleave runs for the same business. Each run

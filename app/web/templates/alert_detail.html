@@ -1,8 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Alert {{ alert.id }}{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Email {{ alert.id }}{% endblock %}
 {% block content %}
-<p><a href="/alerts">← Alert history</a></p>
-<h1>{{ alert.subject }}</h1>
-<p class="muted">To {{ alert.recipient }} · {{ alert.kind }} · {{ alert.status }} · created {{ alert.created_at|local_time }}{% if alert.sent_at %} · sent {{ alert.sent_at|local_time }}{% endif %}</p>
+<header class="page-head">
+  <div>
+    <div class="eyebrow"><a href="/alerts">Emails sent</a> / {{ alert.kind|kind_label }}</div>
+    <h1>{{ alert.subject }}</h1>
+    <p class="muted">To {{ alert.recipient }} · {{ ui.status(alert.status) }} · created {{ alert.created_at|local_time }}{% if alert.sent_at %} · sent {{ alert.sent_at|local_time }}{% endif %}</p>
+  </div>
+</header>
+<p class="hint">This is the plain-text version, exactly as it was stored. (The HTML version isn't displayed, so stored HTML is never trusted.)</p>
 <pre class="email">{{ alert.body_text }}</pre>
 {% endblock %}

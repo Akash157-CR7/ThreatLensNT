@@ -1,17 +1,27 @@
 {% extends "base.html" %}
-{% block title %}{{ "Edit " ~ org.name if org else "Add an organisation" }}{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ "Edit " ~ org.name if org else "Add a business" }}{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>{{ "Edit " ~ org.name if org else "Add an organisation" }}</h1>
+<header class="page-head">
+  <div>
+    <div class="eyebrow"><a href="/organisations">Businesses</a></div>
+    <h1>{{ "Edit " ~ org.name if org else "Add a business" }}</h1>
+  </div>
+</header>
+<div class="card">
   {% include "_errors.html" %}
   <form method="post" action="{{ '/organisations/%d' % org.id if org else '/organisations' }}">
-    <input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
-    <label>Name <input name="name" required maxlength="200" value="{{ values.get('name', '') }}"></label>
-    <label>Sector <input name="sector" required maxlength="100" value="{{ values.get('sector', '') }}"></label>
-    <label>Town <input name="town" required maxlength="100" value="{{ values.get('town', '') }}"></label>
-    <label>Contact email (alerts go here) <input type="email" name="contact_email" required maxlength="320" value="{{ values.get('contact_email', '') }}"></label>
-    <button type="submit">Save</button>
-    <a href="{{ '/organisations/%d' % org.id if org else '/organisations' }}">Cancel</a>
+    {{ ui.csrf() }}
+    <div class="form-grid">
+      <div class="field"><label>Business name <input name="name" required maxlength="200" placeholder="Darwin Dive Supplies" value="{{ values.get('name', '') }}"></label></div>
+      <div class="field"><label>What it does <input name="sector" required maxlength="100" placeholder="Retail" value="{{ values.get('sector', '') }}"></label></div>
+      <div class="field"><label>Town <input name="town" required maxlength="100" placeholder="Darwin" value="{{ values.get('town', '') }}"></label></div>
+      <div class="field"><label>Email for alerts <input type="email" name="contact_email" required maxlength="320" placeholder="it@business.example" value="{{ values.get('contact_email', '') }}"></label>
+        <div class="hint">Threat alerts and the weekly summary go here.</div></div>
+    </div>
+    <button type="submit" class="primary">{{ "Save changes" if org else "Add business" }}</button>
+    <a class="button ghost" href="{{ '/organisations/%d' % org.id if org else '/organisations' }}">Cancel</a>
   </form>
-</section>
+  {% if not org %}<p class="hint">Next you'll add the software and devices it uses.</p>{% endif %}
+</div>
 {% endblock %}

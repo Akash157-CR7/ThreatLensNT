@@ -1,0 +1,18 @@
+{% import "_macros.html" as ui with context %}
+{# One threat. Opening it loads the plain-English answers once (HTMX, on first toggle). #}
+<details class="threat" hx-get="/threats/{{ row.threat.id }}" hx-trigger="toggle once" hx-target="find .more" hx-swap="innerHTML">
+  <summary>
+    {{ ui.score(row.score) }}
+    <div class="body">
+      <div class="headline">{{ row.headline }}{% if row.threat.ransomware_flag %} <span class="badge ransomware">ransomware</span>{% endif %}</div>
+      <div class="summary">{{ row.summary }}</div>
+      <div class="meta">
+        {% for org_id, name in row.businesses %}<span class="chip">{{ name }}</span>{% endfor %}
+        <span>{{ row.threat.external_id if row.threat.source == "cisa_kev" else "ASD alert" }}</span>
+        <span>· added {{ row.threat.published_at|relative }}</span>
+      </div>
+    </div>
+    <span class="chev">{{ ui.icon("chevron-right") }}</span>
+  </summary>
+  <div class="more"><span class="htmx-indicator">Loading…</span></div>
+</details>

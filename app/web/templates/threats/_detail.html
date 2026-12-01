@@ -1,0 +1,24 @@
+{% import "_macros.html" as ui with context %}
+{# The four answers for one threat (the same wording as the emails), then every business it affects. #}
+{% set e = detail.entry %}
+<div class="answers">
+  <div><h3>What is happening?</h3><p>{{ e.what }}</p>{% if e.ransomware_note %}<p><strong>{{ e.ransomware_note }}</strong></p>{% endif %}</div>
+  <div><h3>What should be done?</h3><ol>{% for step in e.steps %}<li>{{ step }}</li>{% endfor %}</ol></div>
+  <div><h3>By when?</h3><p>{{ e.deadline|sentence }}.</p></div>
+</div>
+<h3>Businesses affected</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Business</th><th>Their product</th><th>Why it matched</th><th>Status</th>{% if signed.user.is_admin %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for m, org, asset in detail.matches %}{% include "threats/_match.html" %}{% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="tech">
+  {% for d in e.details %}
+  <strong>{{ d.identifier }}</strong> · {{ d.title }}<br>{{ d.description }}
+  {% if d.vendor_url %}<br>Vendor's instructions: <a href="{{ d.vendor_url }}" rel="noopener noreferrer">{{ d.vendor_url }}</a>{% endif %}
+  {% if d.reference_url %}<br>More detail: <a href="{{ d.reference_url }}" rel="noopener noreferrer">{{ d.reference_url }}</a>{% endif %}
+  {% endfor %}
+</div>

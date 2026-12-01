@@ -16,7 +16,7 @@ from app.inventory.schemas import AssetIn, OrganisationIn, format_errors
 from app.matching.store import match_all
 from app.models import Asset, AssetCategory, Organisation
 from app.security_log import security_event
-from app.web import queries
+from app.web import dashboard
 from app.web.deps import Admin, AdminChecked, AppSettings, Db, Factory, User
 from app.web.templating import render
 
@@ -50,7 +50,8 @@ def name_taken(db: Db, name: str, except_id: int | None = None) -> bool:
 
 @router.get("")
 def list_organisations(request: Request, db: Db, _user: User) -> Response:
-    return render(request, "organisations/list.html", {"rows": queries.organisation_rows(db)})
+    return render(request, "organisations/list.html",
+                  {"businesses": dashboard.business_health(db)})  # fmt: skip
 
 
 def org_form(
@@ -137,10 +138,13 @@ def assets_context(
     db: Db, org: Organisation, *, errors: list[str] | None = None,
     values: dict[str, str] | None = None, editing: int | None = None, notice: str = "",
 ) -> dict[str, Any]:  # fmt: skip
+    health = next((h for h in dashboard.business_health(db) if h.organisation.id == org.id), None)
     return {
         "org": org,
         "assets": org.assets,
-        "match_counts": queries.match_counts_by_asset(db, org.id),
+        "scores": dashboard.asset_scores(db, org.id),
+        "health": health,
+        "to_fix": dashboard.products_to_fix(db, org.id),
         "categories": [c.value for c in AssetCategory],
         "errors": errors or [],
         "values": values or {},

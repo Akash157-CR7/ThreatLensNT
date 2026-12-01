@@ -23,7 +23,7 @@ the three **fictional** demo businesses and real public threat data.
 
 ## The script
 
-### 0:00–0:20 · The problem (Overview page)
+### 0:00–0:20 · The problem (Home page)
 
 *"Small businesses and community organisations in the Northern Territory rarely have IT
 security staff. Threat intelligence exists, from CISA, the Australian Signals Directorate
@@ -31,33 +31,36 @@ and abuse.ch, but it's scattered, technical, and written for big security teams.
 ThreatLens NT turns it into plain-English alerts about the software each business actually
 uses."*
 
-Show the Overview: 3 organisations, 27 assets, matches by risk, and every feed's status.
+Show **What needs your attention** (critical threats, one possible match to decide on, data
+up to date), then the three business cards with their risk bars.
 
-### 0:20–0:40 · The data (Feeds page)
+### 0:20–0:40 · The data (Data sources page)
 
 *"A background worker collects CISA's Known Exploited Vulnerabilities catalogue, ASD's
 alerts and advisories, and abuse.ch ThreatFox, every few hours. Every run is recorded, so
 a failing feed is visible and never stops the others."*
 
-Point at the KEV row (about 1,800 items) and the "Last success" column. Mention MITRE
+Point at the green dots and "Updated … ago" (KEV has about 1,800 items). Mention MITRE
 ATT&CK, which adds technique context for malware.
 
-### 0:40–1:05 · A business and its software (Organisations → Top End Ledger Co.)
+### 0:40–1:05 · A business and its software (Businesses → Top End Ledger Co.)
 
 *"Each business lists its software the way it knows it: 'Microsoft 365', 'FortiGate'.
 An alias table maps those names to the ones threat feeds use, so 'M365' matches
 Microsoft Office and 'FortiGate' matches FortiOS."*
 
-Point at the asset list and the "Matches" column (Windows 11 has the most).
+Point at **Fix these first** (Synology NAS within 2 days), then the product list with its
+risk badges.
 
-### 1:05–1:30 · Matching you can explain (Matches page)
+### 1:05–1:30 · Matching you can explain (Threats and To review)
 
-*"Matching uses fixed rules, not a black box. Each row says why it matched and how
-confident it is. Exact names, or parts of combined names like 'iOS and iPadOS', match
-automatically. A near miss goes to 'needs review' instead of becoming a false alarm."*
+*"Each threat appears once, with every business it affects. Open one and you get the same
+plain-English answers as the email. Matching uses fixed rules, not a black box: a near miss
+goes to review instead of becoming a false alarm."*
 
-Filter **Status: needs review**. Show the Worry-Free Business Security row ("89% similar
-to … Agents"), then click **Confirm**. The row updates in place.
+On **Threats**, open the top row. Then go to **To review**: the card compares "Worry-Free
+Business Security" with "… Agents" (89% similar). Click **Same product: alert them**; the
+card updates in place and a confirmation appears.
 
 *"The risk score puts known-exploited first, then ransomware use, then how new it is."*
 
@@ -65,8 +68,8 @@ to … Agents"), then click **Confirm**. The row updates in place.
 
 *"Let's say this business also runs a product that CISA flagged in the last few days."*
 
-On **Katherine River Trails**, under "Add software or a device", type the **vendor and
-product from `make demo-tip`** and click **Add**. The page says
+On **Katherine River Trails**, under "Add a product", type the **vendor and product from
+`make demo-tip`** and click **Add product**. The page says
 "Matching updated: … matches".
 
 In the terminal:

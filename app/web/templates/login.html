@@ -1,16 +1,21 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
 {% block title %}Sign in{% endblock %}
-{% block content %}
-<section class="card narrow">
+{% block public %}
+<div class="card">
+  <a class="brand" href="/login">{{ ui.icon("shield-check") }}ThreatLens NT</a>
   <h1>Sign in</h1>
+  <p class="muted">Plain-English threat alerts for NT businesses.</p>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="/login">
     <input type="hidden" name="{{ csrf_field }}" value="{{ login_csrf }}">
     <input type="hidden" name="next" value="{{ next }}">
-    <label>Email <input type="email" name="email" autocomplete="username" required maxlength="320" autofocus></label>
-    <label>Password <input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
-    <button type="submit">Sign in</button>
+    <div class="field"><label for="email">Email</label>
+      <input id="email" type="email" name="email" autocomplete="username" required maxlength="320" autofocus></div>
+    <div class="field"><label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="current-password" required maxlength="128"></div>
+    <button type="submit" class="primary">Sign in</button>
   </form>
-  <p class="muted">No account? An administrator can create one with <code>make user EMAIL=…</code></p>
-</section>
+  <p class="hint">No account? An administrator can create one with <code>make user EMAIL=…</code></p>
+</div>
 {% endblock %}

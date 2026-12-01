@@ -25,16 +25,16 @@ can't tell which of the hundreds of new entries each month affect the software t
    what should you do (1–3 steps), and by when.
 5. **Shows** alerts, matches and feed health on a signed-in dashboard.
 
-| Overview | A plain-English alert |
+| Home: what needs your attention | A plain-English alert |
 |---|---|
 | ![Dashboard overview: organisations, matches by risk band, feed status](docs/images/overview.png) | ![An alert email answering what is happening, does it affect you, what to do, by when](docs/images/email.png) |
 
-| Matches, with the reason for each | A business and its software |
+| Threats, in plain English | A business: what to fix first |
 |---|---|
-| ![Matches page with score, status, threat, asset and why it matched](docs/images/matches.png) | ![Organisation page listing software and devices, with inline editing](docs/images/organisation.png) |
+| ![Threats page: one row per threat, opened to show what is happening, what to do and by when](docs/images/threats.png) | ![A business page: risk overview, products to fix first, and its software and devices](docs/images/organisation.png) |
 
-More: [review queue](docs/images/review.png) · [alert history](docs/images/alerts.png) ·
-[feed health](docs/images/feeds.png). The screenshots show the three **fictional** demo
+More: [review queue](docs/images/review.png) · [emails sent](docs/images/alerts.png) ·
+[data sources](docs/images/feeds.png). The screenshots show the three **fictional** demo
 businesses and public CISA KEV data.
 
 ## Architecture
@@ -161,11 +161,14 @@ location. See [docs/INVENTORY.md](docs/INVENTORY.md).
   and none is lost.
 - **Dashboard ([docs/DASHBOARD.md](docs/DASHBOARD.md)):** FastAPI, Jinja2 and HTMX with no
   JavaScript framework:
-  - overview;
-  - organisations, with inline asset editing;
-  - matches, with confirm and dismiss;
-  - alert history;
-  - feed health, with MITRE ATT&CK techniques for this week's most active malware.
+  - a home page that says what needs attention, with a risk bar per business;
+  - businesses, with "fix these first" and inline product editing;
+  - threats, one row per threat with plain-English answers, tabs and live search;
+  - a review queue for uncertain matches;
+  - emails sent;
+  - data sources, with MITRE ATT&CK techniques for this week's most active malware.
+
+  It has a sidebar with icons, works on a phone, and follows the system's dark mode.
 
 ## Data sources and licences
 

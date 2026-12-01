@@ -1,7 +1,10 @@
-"""Matches: filter, page through, and review (confirm / dismiss / reset).
+"""Reviewing a match: confirm, dismiss, or reset (admins only).
 
 A confirmed match is emailed in the next alert run; a dismissed one never is. Reset
 hands the decision back to the engine. Who reviewed, and when, is recorded.
+
+The same action is used from two places, and `view` says which piece of page to send
+back: "review" (a card on the To review page) or "threat" (a row in a threat's detail).
 """
 
 from datetime import UTC, datetime
@@ -12,14 +15,19 @@ from fastapi import APIRouter, Form, Request, status
 from fastapi.responses import RedirectResponse, Response
 
 from app.matching.engine import Thresholds
-from app.matching.score import Band
-from app.models import Match, MatchStatus
+from app.models import Asset, Match, MatchStatus, Organisation, Threat
 from app.security_log import security_event
-from app.web import queries
-from app.web.deps import AdminChecked, AppSettings, Db, User
+from app.web.dashboard import ReviewItem
+from app.web.deps import AdminChecked, AppSettings, Db
 from app.web.templating import render
 
 router = APIRouter(prefix="/matches")
+
+TOASTS = {
+    "confirm": "Confirmed: it will be in the business's next email.",
+    "dismiss": "Dismissed: the business won't be told about it.",
+    "reset": "Reset: back to the matching engine's decision.",
+}
 
 
 class Review(StrEnum):
@@ -28,37 +36,21 @@ class Review(StrEnum):
     RESET = "reset"
 
 
-def parse_enum[E: StrEnum](kind: type[E], value: str | None) -> E | None:
-    """A filter value, or None if it is missing or not one of the allowed values."""
+def parse_review(value: str | None) -> Review | None:
     try:
-        return kind(value) if value else None
+        return Review(value) if value else None
     except ValueError:
         return None
-
-
-@router.get("")
-def list_matches(
-    request: Request, db: Db, _user: User, org: int | None = None, status: str | None = None,
-    band: str | None = None, page: int = 1,
-) -> Response:  # fmt: skip
-    filters = queries.MatchFilters(org, parse_enum(MatchStatus, status),
-                                   parse_enum(Band, band), max(page, 1))  # fmt: skip
-    rows, total = queries.match_rows(db, filters)
-    pages = max(1, -(-total // queries.PAGE_SIZE))  # ceiling division
-    return render(request, "matches/list.html", {
-        "rows": rows, "total": total, "filters": filters, "pages": pages,
-        "organisations": queries.organisation_choices(db),
-        "statuses": list(MatchStatus), "bands": list(Band),
-    })  # fmt: skip
 
 
 @router.post("/{match_id}/review")
 def review_match(
     request: Request, db: Db, settings: AppSettings, admin: AdminChecked, match_id: int,
     action: Annotated[str, Form(max_length=16)] = "",
+    view: Annotated[str, Form(max_length=16)] = "threat",
 ) -> Response:  # fmt: skip
     match = db.get(Match, match_id)
-    choice = parse_enum(Review, action)
+    choice = parse_review(action)
     if match is None or choice is None:
         return render(request, "error.html", {"message": "No such match or action."}, 404)
     if choice is Review.RESET:
@@ -71,6 +63,16 @@ def review_match(
         match.reviewed_at, match.reviewed_by_id = datetime.now(UTC), admin.user.id
     db.commit()
     security_event("match_reviewed", match=match_id, action=choice.value, by=admin.user.email)
-    if request.headers.get("HX-Request") == "true":
-        return render(request, "matches/_row.html", {"row": queries.match_row(db, match_id)})
-    return RedirectResponse("/matches", status_code=status.HTTP_303_SEE_OTHER)
+
+    if request.headers.get("HX-Request") != "true":
+        target = "/review" if view == "review" else "/threats"
+        return RedirectResponse(target, status_code=status.HTTP_303_SEE_OTHER)
+    toast = TOASTS[choice.value]
+    org, asset = db.get(Organisation, match.organisation_id), db.get(Asset, match.asset_id)
+    if view == "review":
+        if match.status == MatchStatus.NEEDS_REVIEW:  # undone: show the question again
+            item = ReviewItem(match, org, asset, db.get(Threat, match.threat_id))  # type: ignore[arg-type]
+            return render(request, "review/_card.html", {"item": item, "toast_message": toast})
+        return render(request, "review/_decided.html", {"match": match, "toast_message": toast})
+    return render(request, "threats/_match.html",
+                  {"m": match, "org": org, "asset": asset, "toast_message": toast})  # fmt: skip

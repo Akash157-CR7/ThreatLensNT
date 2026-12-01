@@ -1,8 +1,10 @@
+{% import "_macros.html" as ui with context %}
 <!doctype html>
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   {# htmx must not inject inline styles or run inline scripts: our CSP forbids both. #}
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false}'>
   <title>{% block title %}ThreatLens NT{% endblock %} · ThreatLens NT</title>
@@ -11,30 +13,37 @@
 </head>
 {# Every HTMX request carries the CSRF token in a header (an attribute, not inline script). #}
 <body{% if signed %} hx-headers='{"{{ csrf_header }}": "{{ signed.csrf_token }}"}'{% endif %}>
-  <header class="topbar">
-    <a class="brand" href="/">ThreatLens NT</a>
-    {% if signed %}
-    <nav aria-label="Main">
-      {% set here = request.url.path %}
-      <a href="/" {% if here == "/" %}aria-current="page"{% endif %}>Overview</a>
-      <a href="/organisations" {% if here.startswith("/organisations") %}aria-current="page"{% endif %}>Organisations</a>
-      <a href="/matches" {% if here.startswith("/matches") %}aria-current="page"{% endif %}>Matches</a>
-      <a href="/alerts" {% if here.startswith("/alerts") %}aria-current="page"{% endif %}>Alerts</a>
-      <a href="/feeds" {% if here.startswith("/feeds") %}aria-current="page"{% endif %}>Feeds</a>
+{% if signed %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/">{{ ui.icon("shield-check") }}ThreatLens NT</a>
+    {% set here = request.url.path %}
+    <nav class="nav" aria-label="Main">
+      <a href="/" {% if here == "/" %}aria-current="page"{% endif %}>{{ ui.icon("house") }}Home</a>
+      <a href="/organisations" {% if here.startswith("/organisations") %}aria-current="page"{% endif %}>{{ ui.icon("building-2") }}Businesses</a>
+      <a href="/threats" {% if here.startswith("/threats") %}aria-current="page"{% endif %}>{{ ui.icon("triangle-alert") }}Threats</a>
+      <a href="/review" {% if here.startswith("/review") %}aria-current="page"{% endif %}>{{ ui.icon("list-checks") }}To review{% if review_count %}<span class="count" aria-label="{{ review_count }} waiting">{{ review_count }}</span>{% endif %}</a>
+      <a href="/alerts" {% if here.startswith("/alerts") %}aria-current="page"{% endif %}>{{ ui.icon("mail") }}Emails sent</a>
+      <a href="/feeds" {% if here.startswith("/feeds") %}aria-current="page"{% endif %}>{{ ui.icon("rss") }}Data sources</a>
     </nav>
-    <form class="signout" method="post" action="/logout">
-      <input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
-      <span class="who">{{ signed.user.email }} ({{ signed.user.role }})</span>
-      <button type="submit" class="link">Sign out</button>
-    </form>
-    {% endif %}
-  </header>
-  <main>
+    <div class="sidebar-foot">
+      <div class="who">{{ signed.user.email }}<br><span class="muted">{{ "Admin" if signed.user.is_admin else "Viewer (read-only)" }}</span></div>
+      <form class="inline" method="post" action="/logout">
+        {{ ui.csrf() }}
+        <button type="submit" class="ghost small-button">{{ ui.icon("log-out") }}Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main" id="main">
     {% block content %}{% endblock %}
+    <p class="site-foot">ThreatLens NT is a non-commercial project. Threat data: CISA KEV (CC0), ASD's ACSC (CC BY 4.0, © Commonwealth of Australia), abuse.ch ThreatFox, MITRE ATT&amp;CK®.</p>
   </main>
-  <footer>
-    ThreatLens NT is a non-commercial portfolio project. Threat data: CISA KEV (CC0),
-    ASD's ACSC (CC BY 4.0), abuse.ch ThreatFox, MITRE ATT&amp;CK®.
-  </footer>
+</div>
+<div id="toasts" aria-live="polite"></div>
+{% else %}
+<main class="public">
+  {% block public %}{% endblock %}
+</main>
+{% endif %}
 </body>
 </html>

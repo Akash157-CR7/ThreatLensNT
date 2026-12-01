@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}To review{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Possible matches the engine wasn't sure about</div>
+    <h1>To review</h1>
+  </div>
+</header>
+<p class="muted">Each card compares a product a business told us about with the product a threat is about. If they're the same, the business gets an alert in its next email. If not, it never hears about it.</p>
+{% if items %}
+<div class="stack">
+  {% for item in items %}{% include "review/_card.html" %}{% endfor %}
+</div>
+{% else %}
+<div class="card empty">
+  {{ ui.icon("circle-check") }}
+  <div class="title">All caught up</div>
+  <p>New possible matches appear here when the feeds update.</p>
+</div>
+{% endif %}
+{% endblock %}

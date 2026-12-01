@@ -1,0 +1,12 @@
+{% import "_macros.html" as ui with context %}
+<article class="card" id="review-{{ match.id }}">
+  <div class="review-actions">
+    {{ ui.status(match.status) }}
+    <span>{{ "It will be in the business's next email." if match.status == "confirmed" else "The business won't be told about it." }}</span>
+    <form class="inline" method="post" action="/matches/{{ match.id }}/review" hx-post="/matches/{{ match.id }}/review" hx-target="#review-{{ match.id }}" hx-swap="outerHTML">
+      {{ ui.csrf() }}<input type="hidden" name="action" value="reset"><input type="hidden" name="view" value="review">
+      <button type="submit" class="ghost small-button">Undo</button>
+    </form>
+  </div>
+</article>
+{% if toast_message is defined and toast_message %}{{ ui.toast(toast_message) }}{% endif %}

@@ -1,0 +1,23 @@
+{% import "_macros.html" as ui with context %}
+<section id="threat-list" class="dim">
+  <p class="muted small">{{ total }} threat{{ "s" if total != 1 }}{% if q %} matching “{{ q }}”{% endif %}. Versions aren't checked: KEV doesn't list affected versions. Open a threat for what to do.</p>
+  {% if rows %}
+  <div class="list">
+    {% for row in rows %}{% include "threats/_row.html" %}{% endfor %}
+  </div>
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% set base = "/threats?tab=%s&org=%s&q=%s" % (tab, org or "", q|urlencode) %}
+    {% if page > 1 %}<a href="{{ base }}&amp;page={{ page - 1 }}">← Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ base }}&amp;page={{ page + 1 }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="card empty">
+    {{ ui.icon("circle-check") }}
+    <div class="title">{{ "Nothing here" if q or org else "No threats in this group" }}</div>
+    <p>{% if q %}No threat matches “{{ q }}”. Try a product name or a CVE number.{% else %}When a feed reports a threat to one of your businesses' products, it appears here.{% endif %}</p>
+  </div>
+  {% endif %}
+</section>

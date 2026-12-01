@@ -1,11 +1,13 @@
-<input type="hidden" name="{{ csrf_field }}" value="{{ signed.csrf_token }}">
-<label>Vendor <input name="vendor" required maxlength="255" value="{{ v.get('vendor') or '' }}"></label>
-<label>Product <input name="product" required maxlength="255" value="{{ v.get('product') or '' }}"></label>
-<label>Version <input name="version" maxlength="100" value="{{ v.get('version') or '' }}"></label>
-<label>Category
-  <select name="category">
-    <option value="">—</option>
-    {% for c in categories %}<option value="{{ c }}" {% if v.get('category') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-  </select>
-</label>
-<label>Notes <input name="notes" maxlength="2000" value="{{ v.get('notes') or '' }}"></label>
+{% import "_macros.html" as ui with context %}
+{{ ui.csrf() }}
+<div class="form-grid">
+  <div class="field"><label>Vendor <input name="vendor" required maxlength="255" placeholder="Microsoft" value="{{ v.get('vendor') or '' }}"></label></div>
+  <div class="field"><label>Product <input name="product" required maxlength="255" placeholder="Microsoft 365" value="{{ v.get('product') or '' }}"></label></div>
+  <div class="field"><label>Version (optional) <input name="version" maxlength="100" placeholder="7.2.8" value="{{ v.get('version') or '' }}"></label></div>
+  <div class="field"><label>Type
+    <select name="category">
+      <option value="">Choose…</option>
+      {% for c in categories %}<option value="{{ c }}" {% if v.get('category') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select></label></div>
+  <div class="field"><label>Notes (optional) <input name="notes" maxlength="2000" placeholder="Front-desk PC" value="{{ v.get('notes') or '' }}"></label></div>
+</div>

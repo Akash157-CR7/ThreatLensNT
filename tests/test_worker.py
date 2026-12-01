@@ -78,6 +78,14 @@ def test_each_collector_has_its_own_job(settings: Settings) -> None:
     assert jobs["collect_kev"].args == ("kev",)
 
 
+def test_collection_and_matching_run_however_late(settings: Settings) -> None:
+    """Regression: a 1-hour misfire limit skipped KEV for a day while a laptop slept."""
+    jobs = {job.id: job for job in worker.build_scheduler(settings).get_jobs()}
+    for job_id in ("collect_kev", "collect_asd", "collect_threatfox", "match"):
+        assert jobs[job_id].misfire_grace_time is None
+        assert jobs[job_id].coalesce is True
+
+
 def test_startup_runs_are_staggered(settings: Settings) -> None:
     jobs = {job.id: job for job in worker.build_scheduler(settings).get_jobs()}
     first = [jobs[f"collect_{n}"].next_run_time for n in ("kev", "asd", "threatfox")]

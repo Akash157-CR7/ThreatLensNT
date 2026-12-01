@@ -10,11 +10,13 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import Depends, Request
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.auth.sessions import SignedIn, cookie_name, resume_session
 from app.config import Settings, get_settings
 from app.db import get_session_factory
+from app.models import Match, MatchStatus
 
 CSRF_HEADER = "X-CSRF-Token"
 CSRF_FIELD = "csrf_token"
@@ -67,6 +69,9 @@ def signed_in(request: Request, db: Db, settings: AppSettings) -> SignedIn:
     if current is None:
         raise NotSignedInError
     request.state.signed_in = current  # templates read the user and CSRF token from here
+    request.state.review_count = db.scalar(
+        select(func.count()).select_from(Match).where(Match.status == MatchStatus.NEEDS_REVIEW)
+    )  # the "To review" badge in the sidebar, on every page
     return current
 
 

@@ -14,8 +14,9 @@ from app.models import LoginAttempt, UserSession
 from app.web.security import CSP
 from tests.db.web import ADMIN, PASSWORD, add_user, client_for, form_token, page_token, sign_in
 
-PAGES = ["/", "/organisations", "/organisations/1", "/organisations/new", "/matches",
-         "/alerts", "/alerts/1", "/feeds", "/organisations/1/edit"]  # fmt: skip
+PAGES = ["/", "/organisations", "/organisations/1", "/organisations/new", "/threats",
+         "/threats/1", "/review", "/alerts", "/alerts/1", "/feeds",
+         "/organisations/1/edit"]  # fmt: skip
 
 
 # ------------------------------------------------------------------ signed out
@@ -29,7 +30,7 @@ def test_every_page_needs_sign_in(web: TestClient, path: str) -> None:
 
 
 def test_htmx_requests_are_told_to_go_to_sign_in(web: TestClient) -> None:
-    response = web.get("/matches", headers={"HX-Request": "true"})
+    response = web.get("/threats", headers={"HX-Request": "true"})
     assert response.status_code == 401
     assert response.headers["HX-Redirect"] == "/login"
 

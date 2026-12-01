@@ -1,6 +1,5 @@
 """Dashboard pages: content, forms, inline asset editing, match review, permissions."""
 
-import re
 from datetime import UTC, datetime
 
 import pytest
@@ -14,7 +13,7 @@ from app.attack.parse import parse_bundle
 from app.attack.sync import store
 from app.config import Settings
 from app.matching.store import match_all
-from app.models import Asset, Ioc, Match, Organisation, User
+from app.models import Asset, Ioc, Match, Organisation, Threat, User
 from tests.db.web import page_token
 from tests.helpers import fixture_bytes
 
@@ -37,26 +36,43 @@ def post(client: TestClient, path: str, data: dict[str, str] | None = None, *, h
 
 
 @pytest.mark.usefixtures("matched")
-def test_overview_counts(admin: TestClient) -> None:
+def test_home_says_what_needs_attention(admin: TestClient) -> None:
     html = admin.get("/").text
-    assert re.search(r'<span class="num">3</span> organisations', html)
-    assert re.search(r'<span class="num">27</span> assets', html)
-    assert re.search(r'<span class="num">1</span> matches need review', html)
-    assert re.search(r'<span class="num">4</span> high', html) is None  # scores 95 are critical
-    assert re.search(r'<span class="num">3</span> critical', html)
+    assert "What needs your attention" in html
+    # Office (score 95, ransomware) hits all three demo businesses
+    assert "1 critical threat across 3 businesses" in html
+    assert "Start with Microsoft Office at" in html
+    assert "1 possible match needs a decision" in html
+    assert "No threat data yet" in html  # no feed runs in the test database
+    assert 'href="/review"' in html and 'class="count"' in html  # sidebar badge
 
 
-def test_overview_without_feed_runs(admin: TestClient) -> None:
-    assert "Not run yet" in admin.get("/").text
+@pytest.mark.usefixtures("matched")
+def test_home_business_cards_and_urgent_threats(admin: TestClient) -> None:
+    html = admin.get("/").text
+    assert html.count('class="card business"') == 3
+    assert "Fix first: <strong>Microsoft 365</strong>" in html
+    assert '<rect class="seg-critical"' in html  # the risk bar is SVG, not inline styles
+    assert "Most urgent threats" in html and "Microsoft Office" in html
+
+
+def test_home_with_no_businesses(admin: TestClient, matching_db: sessionmaker[Session]) -> None:
+    with matching_db() as db:
+        for org in db.scalars(select(Organisation)):
+            db.delete(org)
+        db.commit()
+    assert "Add your first business" in admin.get("/").text
 
 
 @pytest.mark.usefixtures("matched")
 def test_organisation_list_and_detail(admin: TestClient) -> None:
     html = admin.get("/organisations").text
-    assert "Top End Ledger Co." in html and "demo" in html
+    assert "Top End Ledger Co." in html and "badge demo" in html
     detail = admin.get(f"/organisations/{TOP_END}").text
     assert "fictional demo business" in detail
-    assert "ScreenConnect" in detail and "Add software or a device" in detail
+    assert "Fix these first" in detail and "Microsoft 365" in detail
+    assert "ConnectWise ScreenConnect" in detail and "Add a product" in detail
+    assert "Synology Synology" not in detail  # the vendor isn't repeated
 
 
 def test_unknown_organisation_is_404(admin: TestClient) -> None:
@@ -216,11 +232,13 @@ def test_viewer_cannot_open_edit_forms(viewer: TestClient, path: str) -> None:
 
 @pytest.mark.usefixtures("matched")
 def test_viewer_cannot_change_anything(viewer: TestClient) -> None:
-    token = page_token(viewer, "/matches")
+    token = page_token(viewer, "/organisations/1")
     for path in ("/organisations", "/organisations/1/assets", "/matches/1/review"):
         assert viewer.post(path, data={"csrf_token": token}).status_code == 403
     html = viewer.get(f"/organisations/{TOP_END}").text
-    assert "Add software or a device" not in html and "Remove" not in html
+    assert "Add a product" not in html and 'aria-label="Remove' not in html
+    review = viewer.get("/review").text
+    assert "Same product: alert them" not in review and "An admin can decide" in review
 
 
 # ------------------------------------------------------------------ matches
@@ -229,40 +247,86 @@ def test_viewer_cannot_change_anything(viewer: TestClient) -> None:
 @pytest.mark.usefixtures("matched")
 @pytest.mark.parametrize(
     ("query", "count"),
-    [("", 5), ("?status=needs_review", 1), ("?org=1", 2), ("?band=critical", 3),
-     ("?band=medium", 1), ("?status=bogus&band=nope", 5), ("?page=9", 5)],
+    [("", 2), ("?tab=critical", 1), ("?tab=medium", 1), ("?tab=high", 0), ("?org=1", 2),
+     ("?org=2", 1), ("?q=forti", 1), ("?q=CVE-2026-0001", 1), ("?q=%25", 0),
+     ("?tab=bogus", 2), ("?tab=dismissed", 0), ("?page=9", 2), ("?org=x", 2)],
 )  # fmt: skip
-def test_match_filters(admin: TestClient, query: str, count: int) -> None:
-    assert f"{count} matches." in admin.get(f"/matches{query}").text
+def test_threat_tabs_filters_and_search(admin: TestClient, query: str, count: int) -> None:
+    html = admin.get(f"/threats{query}").text
+    assert f"{count} threat{'s' if count != 1 else ''}" in html
 
 
 @pytest.mark.usefixtures("matched")
-def test_review_confirm_dismiss_reset(
+def test_one_row_per_threat_with_every_business(admin: TestClient) -> None:
+    html = admin.get("/threats").text
+    assert html.count('<details class="threat"') == 2  # Office and FortiOS
+    office_row = html[html.index("Microsoft Office") :]
+    for name in ("Katherine River Trails", "Red Centre Community Hub", "Top End Ledger Co."):
+        assert name in office_row
+    assert "The flaw" in html  # plain-English summary, not the raw title
+
+
+@pytest.mark.usefixtures("matched")
+def test_threat_detail_answers_the_four_questions(
     admin: TestClient, matching_db: sessionmaker[Session]
 ) -> None:
+    with matching_db() as db:
+        office = db.scalar(select(Threat.id).where(Threat.external_id == "CVE-2026-0001"))
+    html = admin.get(f"/threats/{office}", headers=HTMX).text
+    for heading in ("What is happening?", "What should be done?", "By when?"):
+        assert heading in html
+    assert "Within 2 days, by " in html  # sentence case, dates keep their capitals
+    assert html.count('<tr id="match-') == 3
+    assert admin.get("/threats/99999").status_code == 404
+
+
+def test_old_matches_links_redirect(admin: TestClient) -> None:
+    assert admin.get("/matches?status=needs_review").headers["location"] == "/review"
+    assert admin.get("/matches?band=critical").headers["location"] == "/threats?tab=critical"
+    assert admin.get("/matches?band=nope").headers["location"] == "/threats?tab=all"
+    assert admin.get("/matches").headers["location"] == "/threats"
+
+
+@pytest.mark.usefixtures("matched")
+def test_review_page_decide_and_undo(admin: TestClient, matching_db: sessionmaker[Session]) -> None:
     with matching_db() as db:
         review = db.scalar(select(Match).where(Match.status == "needs_review"))
         admin_id = db.scalar(select(User.id))
     assert review is not None
+    page = admin.get("/review").text
+    assert "Worry-Free Business Security" in page and "89%" in page
     path = f"/matches/{review.id}/review"
 
-    row = post(admin, path, {"action": "confirm"}, htmx=True)
-    assert row.status_code == 200 and row.text.lstrip().startswith("<tr")
-    assert "confirmed" in row.text
+    decided = post(admin, path, {"action": "confirm", "view": "review"}, htmx=True)
+    assert decided.status_code == 200
+    assert "It will be in the business&#39;s next email." in decided.text
+    assert 'hx-swap-oob="beforeend:#toasts"' in decided.text  # the confirmation message
     with matching_db() as db:
         confirmed = db.get(Match, review.id)
-        assert confirmed is not None and confirmed.reviewed_by_id == admin_id
-        assert confirmed.reviewed_at is not None and confirmed.reviewed_at <= datetime.now(UTC)
+        assert confirmed is not None and confirmed.status == "confirmed"
+        assert confirmed.reviewed_by_id == admin_id and confirmed.reviewed_at is not None
+        assert confirmed.reviewed_at <= datetime.now(UTC)
 
-    assert "dismissed" in post(admin, path, {"action": "dismiss"}, htmx=True).text
-    post(admin, path, {"action": "reset"}, htmx=True)
+    undone = post(admin, path, {"action": "reset", "view": "review"}, htmx=True)
+    assert "Same product: alert them" in undone.text  # the question is back
+    assert "All caught up" not in admin.get("/review").text
+
+    post(admin, path, {"action": "dismiss", "view": "review"}, htmx=True)
+    assert "All caught up" in admin.get("/review").text
+
+
+@pytest.mark.usefixtures("matched")
+def test_review_from_a_threat_detail_row(
+    admin: TestClient, matching_db: sessionmaker[Session]
+) -> None:
     with matching_db() as db:
-        reset = db.get(Match, review.id)
-        assert reset is not None
-        assert (reset.status, reset.reviewed_by_id) == ("needs_review", None)
-
-    assert post(admin, path, {"action": "confirm"}).status_code == 303  # without HTMX
-    assert post(admin, path, {"action": "explode"}).status_code == 404
+        match = db.scalar(select(Match).where(Match.status == "matched"))
+    assert match is not None
+    row = post(admin, f"/matches/{match.id}/review", {"action": "dismiss"}, htmx=True)
+    assert row.text.lstrip().startswith("{") is False and "<tr id=" in row.text
+    assert "Dismissed" in row.text and "Restore" in row.text
+    assert post(admin, f"/matches/{match.id}/review", {"action": "reset"}).status_code == 303
+    assert post(admin, f"/matches/{match.id}/review", {"action": "explode"}).status_code == 404
     assert post(admin, "/matches/99999/review", {"action": "confirm"}).status_code == 404
 
 
@@ -282,16 +346,17 @@ class Outbox:
 def test_alert_history_and_detail(
     admin: TestClient, matching_db: sessionmaker[Session], settings: Settings
 ) -> None:
-    assert "No alerts yet" in admin.get("/alerts").text
+    assert "No emails yet" in admin.get("/alerts").text
     run_alerts(matching_db, settings, Outbox(), organisation_ids=[TOP_END])
     run_alerts(matching_db, settings, Outbox(fail=True), organisation_ids=[KATHERINE])
     html = admin.get("/alerts").text
     assert "Top End Ledger Co." in html and "sent" in html
     assert "failed" in html and "ConnectionRefusedError" in html
-    assert "<td>Katherine River Trails</td>" not in admin.get("/alerts?org=1").text
+    assert '<span class="chip">Katherine River Trails</span>' not in admin.get("/alerts?org=1").text
     detail = admin.get("/alerts/1").text
     assert '<pre class="email">Hello Top End Ledger Co.,' in detail
     assert admin.get("/alerts/999").status_code == 404
+    assert "First summary" in html  # friendly email kind, not "first"
 
 
 # ------------------------------------------------------------------ feeds and ATT&CK
@@ -299,7 +364,7 @@ def test_alert_history_and_detail(
 
 def test_feeds_page_explains_missing_threatfox_data(admin: TestClient) -> None:
     html = admin.get("/feeds").text
-    assert "THREATFOX_AUTH_KEY" in html
+    assert "THREATFOX_AUTH_KEY" in html and "No malware data from the last 7 days" in html
     assert "The MITRE Corporation" in html
 
 
@@ -316,7 +381,7 @@ def test_malware_this_week_with_attack_techniques(
                 first_seen_at=now, raw={}, content_hash="h",
             ))  # fmt: skip
     html = admin.get("/feeds").text
-    assert "Cobalt Strike</td>" in html and "<td>2</td>" in html
+    assert "Cobalt Strike" in html and "2 new indicators" in html
     assert "S0154 Cobalt Strike" in html and "T1059.001" in html  # alias "Beacon" too
     assert "not in ATT&amp;CK" in html  # Unknown Thing
     assert "bad0.example" not in html  # indicator values are never shown

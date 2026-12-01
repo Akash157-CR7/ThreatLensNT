@@ -22,7 +22,7 @@ from app.log_config import configure_logging
 from app.security_log import security_event
 from app.web.deps import CsrfError, ForbiddenError, NotSignedInError, client_ip
 from app.web.limits import RequestSizeLimit, RequestTooLargeError
-from app.web.routes import auth, matches, organisations, pages
+from app.web.routes import auth, matches, organisations, pages, threats
 from app.web.security import add_security_headers
 from app.web.templating import render
 
@@ -113,6 +113,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     add_error_handlers(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health_router)
-    for module in (auth, pages, organisations, matches):
+    for module in (auth, pages, organisations, threats, matches):
         app.include_router(module.router)
     return app

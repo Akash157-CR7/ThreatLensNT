@@ -1,22 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Organisations{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Businesses{% endblock %}
 {% block content %}
-<h1>Organisations</h1>
-{% if signed.user.is_admin %}<p><a class="button" href="/organisations/new">Add an organisation</a></p>{% endif %}
-<table>
-  <thead><tr><th>Name</th><th>Town</th><th>Sector</th><th>Assets</th><th>Matches</th><th>Need review</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr>
-      <td><a href="/organisations/{{ r.organisation.id }}">{{ r.organisation.name }}</a>{% if r.organisation.is_demo %} <span class="tag">demo</span>{% endif %}</td>
-      <td>{{ r.organisation.town }}</td><td>{{ r.organisation.sector }}</td>
-      <td>{{ r.assets }}</td>
-      <td><a href="/matches?org={{ r.organisation.id }}">{{ r.matches }}</a></td>
-      <td>{% if r.needs_review %}<a href="/matches?org={{ r.organisation.id }}&amp;status=needs_review">{{ r.needs_review }}</a>{% else %}0{% endif %}</td>
-    </tr>
-  {% else %}
-    <tr><td colspan="6" class="muted">No organisations yet. Load the demo ones with <code>make seed</code>.</td></tr>
+<header class="page-head">
+  <div>
+    <div class="eyebrow">The businesses ThreatLens NT watches over</div>
+    <h1>Businesses</h1>
+  </div>
+  {% if signed.user.is_admin %}<div class="actions"><a class="button primary" href="/organisations/new">{{ ui.icon("plus") }}Add a business</a></div>{% endif %}
+</header>
+{% if businesses %}
+<div class="grid">
+  {% for b in businesses %}
+  <a class="card business" href="/organisations/{{ b.organisation.id }}">
+    <div>
+      <div class="name">{{ b.organisation.name }}{% if b.organisation.is_demo %} <span class="badge demo">demo</span>{% endif %}</div>
+      <div class="meta">{{ b.organisation.sector }} · {{ b.organisation.town }}</div>
+    </div>
+    {{ ui.riskbar(b) }}
+    <div class="meta">{{ b.asset_count }} product{{ "s" if b.asset_count != 1 }} · {{ b.total }} threat match{{ "es" if b.total != 1 }}{% if b.review %} · {{ b.review }} to review{% endif %}</div>
+    <div class="first">{% if b.top_product %}Fix first: <strong>{{ b.top_product }}</strong> {{ ui.score(b.top_score) }}{% else %}<span class="muted">No known threats to its products.</span>{% endif %}</div>
+  </a>
   {% endfor %}
-  </tbody>
-</table>
+</div>
+<p class="small">{{ ui.legend() }}</p>
+{% else %}
+<div class="card empty">
+  {{ ui.icon("building-2") }}
+  <div class="title">Add your first business</div>
+  <p>Tell ThreatLens NT what software a business runs, and it starts watching for threats to it. Or load the demo with <code>make demo</code>.</p>
+  {% if signed.user.is_admin %}<a class="button primary" href="/organisations/new">Add a business</a>{% endif %}
+</div>
+{% endif %}
 {% endblock %}

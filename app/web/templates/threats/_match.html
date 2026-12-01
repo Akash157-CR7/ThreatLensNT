@@ -1,0 +1,18 @@
+{% import "_macros.html" as ui with context %}
+<tr id="match-{{ m.id }}">
+  <td><a href="/organisations/{{ org.id }}">{{ org.name }}</a></td>
+  <td>{{ asset|product }}{% if asset.version %} <span class="muted">{{ asset.version }}</span>{% endif %}</td>
+  <td class="small">{{ m.method|method_label }}{% if m.method == "fuzzy" %} ({{ "%.0f"|format(m.confidence * 100) }}% similar){% endif %}</td>
+  <td>{{ ui.status(m.status) }}{% if m.reviewed_at %}<div class="hint">by a reviewer, {{ m.reviewed_at|relative }}</div>{% endif %}</td>
+  {% if signed.user.is_admin %}
+  <td class="actions">
+    {% for action, label in actions_for(m.status) %}
+    <form class="inline" method="post" action="/matches/{{ m.id }}/review" hx-post="/matches/{{ m.id }}/review" hx-target="#match-{{ m.id }}" hx-swap="outerHTML">
+      {{ ui.csrf() }}<input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="view" value="threat">
+      <button type="submit" class="ghost small-button">{{ label }}</button>
+    </form>
+    {% endfor %}
+  </td>
+  {% endif %}
+</tr>
+{% if toast_message is defined and toast_message %}{{ ui.toast(toast_message) }}{% endif %}

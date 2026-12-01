@@ -1,0 +1,29 @@
+{% import "_macros.html" as ui with context %}
+<article class="card" id="review-{{ item.match.id }}">
+  <div class="review">
+    <div class="side">
+      <div class="label">{{ item.organisation.name }} runs</div>
+      <div class="value">{{ item.asset|product }}{% if item.asset.version %} {{ item.asset.version }}{% endif %}</div>
+    </div>
+    <div class="vs"><strong>{{ item.similarity }}%</strong>similar</div>
+    <div class="side">
+      <div class="label">The threat is about</div>
+      <div class="value">{{ item.threat|product if item.threat.product else item.threat.title }}</div>
+    </div>
+  </div>
+  <p class="small muted">{{ item.threat.external_id if item.threat.source == "cisa_kev" else "ASD alert" }} · {{ item.threat.title }} · {{ item.match.method|method_label }}. {{ item.match.reason }}</p>
+  {% if signed.user.is_admin %}
+  <div class="review-actions">
+    {% for action, label, style in [("confirm", "Same product: alert them", "primary"), ("dismiss", "Not the same", "")] %}
+    <form class="inline" method="post" action="/matches/{{ item.match.id }}/review" hx-post="/matches/{{ item.match.id }}/review" hx-target="#review-{{ item.match.id }}" hx-swap="outerHTML">
+      {{ ui.csrf() }}<input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="view" value="review">
+      <button type="submit" class="{{ style }}">{{ label }}</button>
+    </form>
+    {% endfor %}
+    <span class="hint">Risk if it's the same: {{ ui.score(item.match.score) }}</span>
+  </div>
+  {% else %}
+  <p class="hint">An admin can decide this one.</p>
+  {% endif %}
+</article>
+{% if toast_message is defined and toast_message %}{{ ui.toast(toast_message) }}{% endif %}

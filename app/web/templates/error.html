@@ -1,9 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Problem{% endblock %}
-{% block content %}
-<section class="card narrow">
+{% import "_macros.html" as ui with context %}
+{% block title %}Something went wrong{% endblock %}
+{% macro body() %}
+<div class="card">
   <h1>Sorry</h1>
   <p>{{ message }}</p>
-  <p><a href="/">Back to the overview</a></p>
-</section>
-{% endblock %}
+  <p><a href="/">Back to home</a></p>
+</div>
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block public %}{{ body() }}{% endblock %}

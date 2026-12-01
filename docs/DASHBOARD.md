@@ -26,11 +26,28 @@ are visible to other users in the process list.
 
 | Page | What it shows | Admins can also |
 |---|---|---|
-| **Overview** `/` | Organisation and asset counts, matches by risk band, matches waiting for review, alerts sent this week, the latest run of each feed | |
-| **Organisations** `/organisations` | Each business with its asset, match and review counts. Each organisation's page lists its software and devices | Add or edit a business; add, edit or remove assets inline. Saving re-matches that business straight away |
-| **Matches** `/matches` | Filter by business, status and risk band, 50 per page, highest score first. Each row shows *why* it matched (method, confidence, reason) | **Confirm** (it goes in the next email), **Dismiss** (it is never emailed), **Reset** (back to the engine's decision). Who reviewed, and when, is recorded |
-| **Alerts** `/alerts` | Every email: kind, status, attempts, errors. Opening one shows its stored plain-text version | |
-| **Feeds** `/feeds` | Each feed's last run, last success, counts and errors; the 20 most recent runs; malware families most active in ThreatFox this week, with their MITRE ATT&CK techniques | |
+| **Home** `/` | **What needs your attention:** a few action cards that appear only when relevant (critical or high threats, possible matches to decide on, emails that failed, a data source that stopped updating), each with one button. **Your businesses:** one card each, with a risk bar (critical, high, medium, low) and its most urgent product. **Most urgent threats:** the top 5, in plain English | |
+| **Businesses** `/organisations` | A card per business with its risk bar and what to fix first. Each business's page has a risk overview, **"Fix these first"** (its most urgent products, with deadlines), and its software and devices with a risk badge each | Add or edit a business; add, edit or remove products inline. Saving re-matches that business straight away |
+| **Threats** `/threats` | **One row per threat** (not per business), highest risk first, with the affected businesses as tags and a one-line plain-English summary. Tabs for critical, high, medium, low and dismissed; live search (product, vendor or CVE); a business filter. Opening a row loads the same four answers as the emails, plus every business it affects and why it matched | Per business: **Dismiss**, **Undo** or **Restore** |
+| **To review** `/review` | One card per uncertain match: the business's product next to the threat's product, with how similar they are. The sidebar shows how many are waiting | **Same product: alert them** (it goes in the next email) or **Not the same** (never emailed), with **Undo**. Who reviewed, and when, is recorded |
+| **Emails sent** `/alerts` | Every email with a status dot, its kind (first summary, urgent alert, weekly digest), when, and any error. Opening one shows its stored plain-text version | |
+| **Data sources** `/feeds` | A card per source with a green, amber, red or grey dot and a plain note ("Updated 8 minutes ago", "No successful update since…"); malware families most active in ThreatFox this week, with their MITRE ATT&CK techniques; the 20 most recent updates | |
+
+Old `/matches` links redirect: `?status=needs_review` goes to `/review`, `?band=…` goes to
+the matching Threats tab.
+
+**Design:**
+- a sidebar with icons (Lucide 1.70.0, ISC licence, stored in `app/web/templates/icons/`);
+- friendly labels instead of database values ("Needs review", "CISA Known Exploited
+  Vulnerabilities");
+- relative times;
+- confirmation messages after actions, and loading indicators;
+- empty states that say what to do next;
+- layouts that work on a phone;
+- an automatic dark mode.
+
+All of it still fits the strict CSP: no inline scripts or styles, no CDN. Risk bars are
+server-rendered SVG.
 
 **Viewers** see everything but can't change anything. The edit buttons are hidden, and the
 server refuses viewer edits with 403 in any case.
@@ -82,7 +99,7 @@ and no duplicate assets. Organisation names must be unique, ignoring case.
 | `LOGIN_MAX_FAILURES_PER_IP` | 20 | Failures per IP address before a lockout |
 | `LOGIN_WINDOW_MINUTES` | 15 | The window both limits count over, and how long a lockout lasts |
 
-## MITRE ATT&CK on the Feeds page
+## MITRE ATT&CK on the Data sources page
 
 - **The download.** The worker downloads MITRE's Enterprise ATT&CK STIX bundle (about 55 MB,
   release 20.1 on 2026-11-30) and keeps only software entries (malware and tools), their
@@ -90,7 +107,7 @@ and no duplicate assets. Organisation names must be unique, ignoring case.
   stored copy is more than `ATTACK_INTERVAL_HOURS` (168) old, so restarting the worker
   doesn't download the file again.
 - **The data is replaced all at once.** The data is swapped in one transaction, and each sync
-  is recorded on the Feeds page as source `mitre_attack`. A failed download keeps the old copy.
+  is recorded on the Data sources page as source `mitre_attack`. A failed download keeps the old copy.
 - **How families are matched.** ThreatFox malware families are matched to ATT&CK by exact
   name or alias, ignoring case and punctuation ("Beacon" finds S0154 Cobalt Strike). There is
   no fuzzy matching here, because a wrong technique list would be worse than none.

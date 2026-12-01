@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">{{ today }}{% if updated %} · threat data updated {{ updated|relative }}{% endif %}</div>
+    <h1>What needs your attention</h1>
+  </div>
+</header>
+
+<div class="stack">
+  {% for item in attention %}
+  <div class="attention tone-{{ item.tone }}">
+    {{ ui.icon(item.icon) }}
+    <div class="text">
+      <div class="title">{{ item.title }}</div>
+      <div class="detail">{{ item.detail }}</div>
+    </div>
+    {% if item.link %}<a class="button" href="{{ item.link }}">{{ item.action }}</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if businesses %}
+<h2>Your businesses</h2>
+<div class="grid">
+  {% for b in businesses %}
+  <a class="card business" href="/organisations/{{ b.organisation.id }}">
+    <div>
+      <div class="name">{{ b.organisation.name }}</div>
+      <div class="meta">{{ b.organisation.town }} · {{ b.asset_count }} product{{ "s" if b.asset_count != 1 }}{% if b.organisation.is_demo %} · demo{% endif %}</div>
+    </div>
+    {{ ui.riskbar(b) }}
+    <div class="first">
+      {% if b.top_product %}Fix first: <strong>{{ b.top_product }}</strong> {{ ui.score(b.top_score) }}
+      {% else %}<span class="muted">No known threats to its products.</span>{% endif %}
+    </div>
+    <div class="meta">{% if b.review %}{{ b.review }} to review · {% endif %}{% if b.last_alert_at %}last email {{ b.last_alert_at|relative }}{% else %}no emails yet{% endif %}</div>
+  </a>
+  {% endfor %}
+</div>
+<p class="small">{{ ui.legend() }}</p>
+{% endif %}
+
+{% if urgent %}
+<h2>Most urgent threats</h2>
+<div class="list">
+  {% for row in urgent %}
+  <a class="threat" href="/threats?q={{ row.threat.external_id|urlencode }}">
+    <div class="threat-line">
+      {{ ui.score(row.score) }}
+      <div class="body">
+        <div class="headline">{{ row.headline }}{% if row.threat.ransomware_flag %} <span class="badge ransomware">ransomware</span>{% endif %}</div>
+        <div class="summary">{{ row.summary }}</div>
+        <div class="meta">{% for org_id, name in row.businesses %}<span class="chip">{{ name }}</span>{% endfor %}<span>{{ row.threat.external_id if row.threat.source == "cisa_kev" else "ASD" }}</span></div>
+      </div>
+      {{ ui.icon("chevron-right") }}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+<p class="small"><a href="/threats">See all threats</a></p>
+{% endif %}
+{% endblock %}

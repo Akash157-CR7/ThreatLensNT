@@ -68,7 +68,7 @@ flowchart TD
     outbox --> alerts[("alerts<br/>alert_items UNIQUE (asset, threat)")]
     alerts --> smtp["SMTP"] --> mailpit["Mailpit inbox"]
 
-    iocs --> feedspage["Feeds page:<br/>malware this week"]
+    iocs --> feedspage["Data sources page:<br/>malware this week"]
     attackdb --> feedspage
 ```
 

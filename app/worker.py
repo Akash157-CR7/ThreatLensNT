@@ -150,7 +150,9 @@ def build_scheduler(settings: Settings) -> BlockingScheduler:
             **startup,
             max_instances=1,
             coalesce=True,
-            misfire_grace_time=3600,  # still run if up to an hour late (e.g. after sleep)
+            # Run however late (e.g. the laptop was asleep): with coalesce, several missed
+            # runs become one. A 1-hour limit here once skipped KEV for a whole day.
+            misfire_grace_time=None,
             replace_existing=True,
         )
 
@@ -166,7 +168,7 @@ def build_scheduler(settings: Settings) -> BlockingScheduler:
         **first_match,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=3600,
+        misfire_grace_time=None,  # however late, as for the collectors
         replace_existing=True,
     )
 

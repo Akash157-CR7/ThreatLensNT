@@ -26,8 +26,7 @@ VIEWPORT = {"width": 1280, "height": 800}
 
 PAGES = [  # (file name, path, full page?)
     ("overview", "/", False),
-    ("matches", "/matches", False),
-    ("review", "/matches?status=needs_review", False),
+    ("review", "/review", False),
     ("alerts", "/alerts", False),
     ("feeds", "/feeds", False),
 ]
@@ -66,6 +65,12 @@ def main() -> int:
             page.goto(f"{APP}{path}")
             page.screenshot(path=OUT / f"{name}.png", full_page=full)
             print(f"saved docs/images/{name}.png")
+
+        page.goto(f"{APP}/threats")  # with the most urgent threat opened
+        page.click("details.threat summary")
+        page.wait_for_selector("details.threat .answers")
+        page.screenshot(path=OUT / "threats.png")
+        print("saved docs/images/threats.png")
 
         page.goto(f"{APP}/organisations")  # ids differ between databases, so click by name
         page.click("text=Top End Ledger Co.")

@@ -62,7 +62,7 @@ immediate too.
 
 **Long emails are trimmed.** An email shows at most 10 sections. The rest are counted
 ("And 12 more issues. Across all 22 issues: 3 high and 19 medium.") and are all listed on
-the dashboard's Matches page.
+the dashboard's Threats page.
 
 ## How the wording is made
 
