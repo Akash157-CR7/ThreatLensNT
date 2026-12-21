@@ -7,8 +7,8 @@ requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
 # Ranges here; exact versions (with hashes) are pinned in uv.lock.
 dependencies = [
-    "fastapi>=0.165,<0.166",
-    "uvicorn>=0.54,<0.55",
+    "fastapi>=0.165,<0.169",
+    "uvicorn>=0.54,<0.57",
     "sqlalchemy>=2.1,<2.2",
     "alembic>=1.20,<1.21",
     "psycopg[binary]>=3.3,<3.4",
@@ -29,15 +29,15 @@ dependencies = [
 dev = [
     "pytest>=9.2,<10",
     "pytest-cov>=7.1,<8",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "bandit[toml]==1.9.4",
     "pip-audit>=2.10,<3",
     "pre-commit>=4.7,<5",
-    "httpx>=0.28,<0.29",
+    "httpx>=0.28,<0.30",
     "pyyaml>=6.0,<7",
 ]
 docs = [
-    "playwright>=1.65.2,<1.66",
+    "playwright>=1.65.2,<1.67",
 ]
 
 [tool.uv]
